@@ -374,7 +374,7 @@ Irodori-TTSのモデルカードに記載されている倫理上の利用方針
 - [tiny-voca](https://github.com/n4ze3m/tiny-voca) — chibi-ttsの出発点となった英語TTS
 - [chibi-tts](https://github.com/simulacra-inc/chibi-tts) — 音響モデルの教師モデルおよびボコーダー
 - [chibi-yomi](https://huggingface.co/simulacra-inc/chibi-yomi) — 英単語のカタカナ読みの学習データ
-- Haqumei — 日本語G2Pの教師モデル
+- [Haqumei](https://github.com/o24s/haqumei) — 日本語G2Pの教師モデル
 - [Irodori-TTS](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small) — 日本語音声の学習データの系譜
 - [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) — 英語音声の教師モデル
 - [CMUdict](https://github.com/cmusphinx/cmudict) — 英語の発音の学習データ
