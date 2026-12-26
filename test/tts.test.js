@@ -247,6 +247,11 @@ test('時間ではない「分」と、日付ではない「日」はそのま�
     assert.equal(speaker.kana(text).replace(/['/]/g, ''), want, text);
 });
 
+test('よく使う言葉を、前後が変わっても正しく読む', async () => {
+  const speaker = await load();
+  for (const [text, want] of [['新入社員', 'シンニュウシャイン'], ['今年の新入社員が', 'コトシノシンニュウシャインガ'], ['新入りの', 'シンイリノ'], ['飲み会', 'ノミカイ'], ['今日の飲み会は', 'キョウノノミカイワ'], ['飲み会う', 'ノミアウ'], ['歩道橋を渡る', 'ホドウキョウヲワタル']]) assert.equal(speaker.kana(text).replace(/['/]/g, ''), want, text);
+});
+
 test('単位、分数、数式を読む', async () => {
   const speaker = await load();
   for (const [text, want] of [['5cm', 'ゴセンチメートル'], ['3kg', 'サンキログラム'], ['60km/hで', 'ロクジュッキロメートルマイジデ'], ['1/3', 'サンブンノイチ'], ['1+1=2', 'イチプラスイチイコールニ'], ['3-1=2', 'サンマイナスイチイコールニ']])

@@ -48,9 +48,11 @@ const Yomi = (() => {
   // 時間ではない「分」: 三割五分、36度5分、三分咲き、四分音符など
   const RATIO = R(/(?:[割寸腹村][#]分|度.分|五分五分)$/), OTHER = /^(?:[割咲刈粥丈袖目裂母類野岐散析担布位冊隊厘通]|子(?!供)|音符|休符|どおり|五分(?!間|後|前))/;
   const IDIOM = R(/^(?:の[計魂星理]|し(?!か)|する|すれ|され|[#十](?![#十]*秒))/), TEN = /^(?:間|後|前|以内|毎|ごと|おき(?!を)|遅れ)/;
+  const WORDS = /(?<=新)入(?=社員)|(?<=飲み)会(?![うっわいえお])|(?<=歩道)橋/g, WORD = { 入: 'ニュウ', 会: 'カイ', 橋: 'キョウ' };
   /** arabic は、算用数字に続く「分」の位置 */
   function calendar(out, arabic) {
     const s = out.map(e => e.c.length === 1 ? e.c : '□').join('');
+    for (const { 0: c, index: i } of s.matchAll(WORDS)) out[i].r = WORD[c];
     const set = (i, r, fall) => { const e = out[i]; if (e.r === r) return; e.r = r; if ('fall' in e) { e.fall = fall; if (!NUM[e.c]) e.head = 0; } };
     const plain = (i, n) => { for (let k = 0; k < n; k++) if (NUM[s[i + k]]) set(i + k, NUM[s[i + k]], 0); };
     for (const { 0: m, 1: ten = '', 2: one = '', index: i } of s.matchAll(DATE)) {

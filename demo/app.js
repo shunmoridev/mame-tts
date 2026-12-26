@@ -22,4 +22,4 @@ for (const k of ['keydown', 'pointerup']) addEventListener(k, () => { if (ctx?.s
 /** 文を調声へ渡して、そのタブへ移る */
 const toTune = (text, o) => { sound(); go('tune'); scrollTo(0, 0); tune.open(text, o); };
 type.start(toTune); read.start(toTune); route();
-$('size').innerHTML = [['読み（mame-yomi）', 253], ['声（chibi-tts-looped-cnn）', 202], ['英語の発音', 107], ['プログラム', 71]].map(([n, k]) => `<div><span>${n}</span><i style="width:${k / 253 * 100}%"></i><b>${k}KB</b></div>`).join('');
+$('size').innerHTML = [['読み（mame-yomi）', 253], ['声（chibi-tts-looped-cnn）', 202], ['英語の発音', 107], ['プログラム', 72]].map(([n, k]) => `<div><span>${n}</span><i style="width:${k / 253 * 100}%"></i><b>${k}KB</b></div>`).join('');

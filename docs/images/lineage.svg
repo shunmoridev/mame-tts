@@ -74,7 +74,7 @@
     <text class="num" x="383" y="468">読み方のお手本</text>
     <rect class="goal" x="830" y="224" width="126" height="104" rx="4"/>
     <text class="name on" x="893" y="270">mame-tts</text>
-    <text class="sub on" x="893" y="298">全部で約633KB</text>
+    <text class="sub on" x="893" y="298">全部で約634KB</text>
   </g>
 
   <path d="M28 562H952" stroke="#cbd2d9"/>

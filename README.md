@@ -2,15 +2,15 @@
 
 日本語・英語に対応した軽量TTSエンジンです。
 
-G2P、音響モデル、ボコーダー、推論ランタイムを含めて約633 KBで、外部ライブラリに依存せず、ブラウザおよびNode.js上で動作します。
+G2P、音響モデル、ボコーダー、推論ランタイムを含めて約634 KBで、外部ライブラリに依存せず、ブラウザおよびNode.js上で動作します。
 
-*A lightweight Japanese and English text-to-speech engine (~633 KB) that generates 24 kHz audio from text without runtime dependencies. The acoustic model is an unofficial derivative of chibi-tts (Apache-2.0) and is not affiliated with the authors of chibi-tts. See [NOTICE](NOTICE) and [docs/DATA.md](docs/DATA.md) for attribution and training data sources.*
+*A lightweight Japanese and English text-to-speech engine (~634 KB) that generates 24 kHz audio from text without runtime dependencies. The acoustic model is an unofficial derivative of chibi-tts (Apache-2.0) and is not affiliated with the authors of chibi-tts. See [NOTICE](NOTICE) and [docs/DATA.md](docs/DATA.md) for attribution and training data sources.*
 
 **[デモ / Live demo](https://shunmoridev.github.io/mame-tts/demo/)**
 
 ## Features
 
-- モデル・推論ランタイムを含めて約633 KB
+- モデル・推論ランタイムを含めて約634 KB
 - 低遅延ストリーミング音声合成（TTFA：約80 ms）
 - 日本語・英語対応
 - 4種類の音声（yamato / mio / heart / michael）
@@ -26,8 +26,8 @@ G2P、音響モデル、ボコーダー、推論ランタイムを含めて約63
 | mame-yomi | 日本語G2P・アクセント推定 | 0.63M + 例外辞書 | 252,762 B |
 | chibi-tts-looped-cnn | 音響モデル | 0.38M | 201,735 B |
 | english | 英語G2P・カタカナ読み推定 | 0.31M + 例外辞書 | 107,459 B |
-| Runtime | 推論・波形合成 | — | 約71 KB |
-| **Total** | | | **約633 KB** |
+| Runtime | 推論・波形合成 | — | 約72 KB |
+| **Total** | | | **約634 KB** |
 
 ## Concept
 
@@ -37,7 +37,7 @@ G2P、音響モデル、ボコーダー、推論ランタイムを含めて約63
 
 日本語G2Pには、独自に学習した小型モデル mame-yomi を使用しています。mame-yomiは[chibi-yomi](https://huggingface.co/simulacra-inc/chibi-yomi)の圧縮モデルではありません。ただし、英単語のカタカナ読みの学習にはchibi-yomiの単語表を使用しています。
 
-小型化に伴い、日本語の読みの正解率はchibi-yomiの83.5%に対して79.5%となっています。読みの精度を優先する場合は、chibi-ttsの利用も検討してください。
+小型化に伴い、日本語の読みの正解率はchibi-yomiの83.5%に対して79.6%となっています。読みの精度を優先する場合は、chibi-ttsの利用も検討してください。
 
 ## Lineage
 
@@ -240,11 +240,11 @@ new URL("../models/....bin", import.meta.url)
 JSUTコーパスの1,000文を対象に、日本語の読みとアクセント型の正解率を測定しました。
 
 - **Reading Accuracy**: 文全体の読みが一致した文の割合。長音の書き方の違いは、比べる前にそろえています
-- **Accent Accuracy**: mame-yomiとHaqumeiの両方が読みを正解した781文のうち、句の区切りも両者と正解で一致した3,842句について、拍の高低が正解と一致した割合
+- **Accent Accuracy**: mame-yomiとHaqumeiの両方が読みを正解した782文のうち、句の区切りも両者と正解で一致した3,845句について、拍の高低が正解と一致した割合
 
 | Model | Reading | Accent | Size |
 |---|---:|---:|---:|
-| **mame-yomi** | 79.5% | 81.2% | **0.25 MB** |
+| **mame-yomi** | 79.6% | 81.2% | **0.25 MB** |
 | chibi-yomi（公表値） | 83.5% | 85.6% | 6.8 MB |
 | Haqumei（教師） | 85.3% | 85.8% | 辞書 約104 MB |
 
