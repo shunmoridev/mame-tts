@@ -54,22 +54,25 @@ const Yomi = (() => {
     const set = (i, r, fall) => { const e = out[i]; if (e.r === r) return; e.r = r; if ('fall' in e) { e.fall = fall; if (!NUM[e.c]) e.head = 0; } };
     const plain = (i, n) => { for (let k = 0; k < n; k++) if (NUM[s[i + k]]) set(i + k, NUM[s[i + k]], 0); };
     for (const { 0: m, 1: ten = '', 2: one = '', index: i } of s.matchAll(DATE)) {
-      const day = i + m.length - 1;
+      const day = i + m.length - 1; if (s[day + 1] === '間' && !/^に[合あ]/.test(s.slice(day + 2))) set(day + 1, 'カン', 0);
       if (m === '日' || m === '一日') continue;
       if (m === '二十日') { set(i, 'ハツ', 0); set(i + 1, '', 0); set(day, 'カ', 0); continue; }
       if (one === '四' || !ten || m === '十日') { plain(i, m.length - 2); set(day - 1, DAY[s[day - 1]], 0); set(day, 'カ', 0); continue; }
       plain(i, m.length - 1); if (one === '七') set(day - 1, 'シチ', 2); if (one === '九') set(day - 1, 'ク', 1); set(day, 'ニチ', 0);
     }
-    for (const { index: i } of s.matchAll(/(?<=[二三四五六七八九十]|十一)時/g)) { if (out[i].r === 'トキ') set(i, 'ジ', 1); if (s[i - 1] === '七') set(i - 1, 'シチ', 2); }
+    for (const { 0: m, index: i } of s.matchAll(R(/[零〇#]{4,}/g))) for (let k = 0; k < m.length; k++) if ('一四七九'.includes(m[k])) set(i + k, NUM[m[k]], 0);   // 電話番号のように1桁ずつ読む数字
+    for (const { index: i } of s.matchAll(R(/(?<!十)五(?=月[#十]+日)/g))) set(i, 'ゴ', 1);
+    for (const { index: i } of s.matchAll(/(?<=[二三四五六七八九十]|十一)時/g)) { if (out[i].r === 'トキ') set(i, 'ジ', 1); if (s[i - 1] === '七') set(i - 1, 'シチ', 2); if (s[i - 1] === '九') set(i - 1, 'ク', 1); if (s[i - 1] === '四') set(i - 1, 'ヨ', 1); }
     for (const { index: i } of s.matchAll(R(/(?<=点[#])日/g))) { plain(i - 1, 1); set(i, 'ニチ', 0); }
     for (const { 0: m, 1: n, index: i } of s.matchAll(MINUTE)) {
       if (!n) continue;
       const at = i + n.length, last = n.at(-1), before = s.slice(Math.max(0, i - 3), i), after = s.slice(at + 1), clock = before.endsWith('時');
       if (!clock && R(/^の[#十百千万]/).test(after)) { plain(i, n.length); set(at, 'ブン', 0); continue; }
       if (!clock && RATIO.test(before + m)) { plain(i, n.length); set(at, 'ブ', 0); continue; }
+      if (!clock && m === '五分' && after.startsWith('五分') && !/^五分[間後前]/.test(after)) { set(at, 'ブ', 0); continue; }
       if (!clock && OTHER.test(after)) continue;
       // 漢数字だけでは決められないもの: 十分、一分の隙、五分の勝負、二分する
-      if (!clock && !arabic.has(at) && (IDIOM.test(after) || (n === '十' ? !TEN.test(after) && !/(?:あと|約|数|わずか)$/.test(before) : '一五'.includes(n) && !after.startsWith('間')))) continue;
+      if (!clock && !arabic.has(at) && (IDIOM.test(after) || (n === '十' ? !TEN.test(after) && !/(?:あと|約|数|わずか)$/.test(before) : '一五'.includes(n) && !after.startsWith('間') && before + after))) continue;
       plain(i, n.length - 1); set(at - 1, FUN[last] ?? NUM[last] ?? out[at - 1].r, last === '七' ? 2 : 1);
       set(at, '二五七九'.includes(last) ? 'フン' : 'プン', 0); if (after[0] === '間') set(at + 1, 'カン', 0);
     }

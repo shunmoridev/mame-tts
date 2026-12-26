@@ -22,8 +22,9 @@ U = np.uint64
 M = U(0x9E3779B97F4A7C15)
 # 例外表の見出しにする前後の文字数。短い文脈から順に作り、使うときは長い文脈から引く
 CONTEXTS = [(0, 1), (1, 0), (1, 1), (0, 2), (2, 0), (1, 2), (2, 1), (0, 3), (3, 0), (2, 2), (1, 3), (3, 1)]
-# 誤りの重みと使う文字数。青空文庫は量が多いので、先頭だけを軽い重みで使う
-PARTS = [("mod", None, 1.0), ("az", 10**7, 0.35), ("wd", None, 1.0)]
+# 誤りの重みと使う文字数。青空文庫は量が多いので、先頭だけを軽い重みで使う。
+# CC BY-SA の素材は例外表に使わない: 現代文 (mod) は全部、単語 (wd) は wordfreq にしかない語 (data/wd_skip.npy が真の字) を外す
+PARTS = [("az", 10**7, 0.35), ("wd", None, 1.0)]
 # dev の正解率だけを見て選んだ値
 MIN_GAIN, THETA = 1.6, 6.0
 
@@ -194,11 +195,13 @@ def main():
     renumber = np.zeros(max(vocab.values()) + 1, np.int16)
     renumber[order] = np.arange(len(order))
 
-    parts = []
+    parts, skip = [], np.load("data/wd_skip.npy")
     for name, limit, weight in PARTS:
         x, y, t0 = data[name + "_x"][:limit], data[name + "_y"][:limit], time.time()
         at, choice, margin = answers(net, x, data["amb_of"][x])
         s = y[at] >= 0
+        if name == "wd":
+            s &= ~skip[at]
         parts.append((renumber[x], at[s], choice[s], margin[s], y[at][s], weight, name == "wd"))
         print(name, len(x), "字", round(time.time() - t0), "秒", flush=True)
     h, value = exceptions(parts)

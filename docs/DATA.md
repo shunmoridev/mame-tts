@@ -26,7 +26,7 @@
 
 ### 単語
 
-文章とは別に、単語592,216件も学習に使いました。語は Open JTalk の naist-jdic と UniDic（どちらも BSD-3-Clause）、[wordfreq](https://github.com/rspeer/wordfreq)（コードは Apache-2.0、データは CC BY-SA 4.0）のどれかにあるもので、「その」や助詞を付けた形を含みます。例外表の語もこの単語から作っています。読み候補の一部は、IPA辞書（ipadic、条文は [LICENSES/ipadic.txt](../LICENSES/ipadic.txt)）と Haqumei で補いました。
+文章とは別に、単語592,216件も学習に使いました。語は Open JTalk の naist-jdic と UniDic（どちらも BSD-3-Clause）、[wordfreq](https://github.com/rspeer/wordfreq)（コードは Apache-2.0、データは CC BY-SA 4.0）のどれかにあるもので、「その」や助詞を付けた形を含みます。例外表は、青空文庫の文（先頭の1,000万字）と、naist-jdic か UniDic にある語だけから作っています。青空文庫以外の文と、wordfreq にしかない1,806語は、例外表には使っていません。どちらも、モデルの重みの学習と、読み候補の頻度には使っています。読み候補の一部は、IPA辞書（ipadic、条文は [LICENSES/ipadic.txt](../LICENSES/ipadic.txt)）と Haqumei で補いました。
 
 ## chibi-tts-looped-cnn（声）
 
