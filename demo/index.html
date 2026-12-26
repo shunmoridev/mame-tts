@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>mame-tts デモ</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<header><div class="in"><h1>mame-tts</h1><p>約640KBの、日本語と英語の音声合成。文は外へ送らず、この画面の中だけで音にします。</p>
+<nav role="tablist" aria-label="デモ"><button type="button" role="tab" id="tab-read" aria-controls="p-read">読む</button><button type="button" role="tab" id="tab-type" aria-controls="p-type">打つ</button><button type="button" role="tab" id="tab-tune" aria-controls="p-tune">調声</button></nav></div></header>
+<main class="in"><p id="trouble" role="alert" hidden></p>
+
+<section id="p-read" role="tabpanel" aria-labelledby="tab-read">
+<textarea id="read-t" rows="6" maxlength="12000" aria-label="読ませたい文章" placeholder="読ませたい文章を貼ってください（12,000字まで）。">橋の端で、箸を拾った。小さな豆でも、ちゃんとしゃべれますか？</textarea>
+<div class="row" id="read-ex" role="group" aria-label="例文"></div>
+<div class="row"><button type="button" id="read-go" class="main">読み上げる</button>
+<label>声 <select id="read-voice"><option value="0">yamato（低め）</option><option value="1">mio（高め）</option><option value="2">heart（英語の女性）</option><option value="3">michael（英語の男性）</option></select></label>
+<label>速さ <input id="read-speed" type="range" min="0.6" max="1.8" step="0.1" value="1"><output id="read-speedv">1.0倍</output></label>
+<button type="button" id="read-save" disabled>WAVで保存</button></div>
+<p class="state" id="read-msg" role="status">文を押すと、そこから読みます。</p><div id="read-list"></div>
+<div class="note"><p>日本語の文の中の英単語は片仮名で読み、英語だけの文は英語の発音で読みます。</p></div></section>
+
+<section id="p-type" role="tabpanel" aria-labelledby="tab-type" hidden>
+<div class="lead"><p>日本語を打つと、変換を確定したところから声になります。</p><button type="button" id="type-demo" class="main" disabled>打つ様子を見る</button></div>
+<textarea id="type-t" aria-label="読み上げる文" placeholder="ここをクリックして、日本語を打ってください。" spellcheck="false" autocomplete="off"></textarea>
+<canvas id="type-c" role="img" aria-label="声の高さの線と、読みのかな"></canvas>
+<p class="state"><span id="type-ms" role="status">声を読み込んでいます</span><span id="type-hint" hidden>音が止められています。画面を1回クリックしてください。</span><span id="type-msg" role="status"></span></p>
+<div class="row"><fieldset><legend>読み方</legend><label><input type="radio" name="type-mode" id="type-m0" checked>確定したら読む</label><label><input type="radio" name="type-mode" id="type-m1">おもしろモード</label></fieldset>
+<button type="button" id="type-stop">止める</button><button type="button" id="type-wipe">消す</button><button type="button" id="type-tune">この文を調声する</button></div>
+<div class="row"><label id="type-alsoL" hidden><input type="checkbox" id="type-also" checked>確定した文も読む</label>
+<label>声 <select id="type-voice"><option value="0">yamato（低め）</option><option value="1">mio（高め）</option><option value="2">heart（英語の女性）</option><option value="3">michael（英語の男性）</option></select></label>
+<label>速さ <input type="range" id="type-speed" min="0.7" max="1.8" step="0.1" value="1.1"><output id="type-speedO"></output></label>
+<label>漢字の後の待ち <input type="range" id="type-wait" min="0" max="1" step="0.1" value="0.4"><output id="type-waitO"></output></label></div>
+<div class="note"><p>文字を打ち足すと、まだ鳴っていない部分の読みと抑揚を、前の文字も合わせて決め直します。</p>
+<p>漢字で確定したときは、次のかなが見えるまで少し待ちます。「始」の読みが「はじ（まる）」かどうかは、送り仮名で決まるためです。</p>
+<p>おもしろモードでは、変換する前のかなを1音ずつ鳴らします。</p></div></section>
+
+<section id="p-tune" role="tabpanel" aria-labelledby="tab-tune" hidden>
+<textarea id="tune-t" rows="2" maxlength="2000" aria-label="読ませたい文">橋の端で、箸を拾った。</textarea>
+<div class="row"><button id="tune-go" type="button" class="main">読み上げる</button>
+<label>声 <select id="tune-voice"><option value="0">yamato（低め）</option><option value="1">mio（高め）</option><option value="2">heart（英語の女性）</option><option value="3">michael（英語の男性）</option></select></label>
+<button type="button" id="tune-before" hidden>前に直していた文へ戻る</button></div>
+<p class="state" id="tune-msg" role="status">準備しています</p><div id="tune-list"></div>
+<div id="tune-ed" hidden><div class="seg" role="tablist" aria-label="直すもの"><button type="button" role="tab" id="tune-tab0">アクセント</button><button type="button" role="tab" id="tune-tab1">イントネーション</button><button type="button" role="tab" id="tune-tab2">長さ</button></div>
+<p class="how" id="tune-how"></p><div id="tune-view"><div id="tune-stage"></div></div>
+<label class="mo"><input type="checkbox" id="tune-more"> <span id="tune-moret"></span></label>
+<div class="row line"><button type="button" id="tune-play" class="main">再生</button><button type="button" id="tune-undo">元に戻す</button><button type="button" id="tune-redo">やり直す</button><button type="button" id="tune-reset">この文を最初の状態へ</button><button type="button" id="tune-save">この文をWAVで保存</button><button type="button" id="tune-saveall">全部つなげて保存</button><label><input type="checkbox" id="tune-live" checked> 直したらすぐ再生</label></div>
+<div class="row line"><label>速さ <input id="tune-speed" type="range" min="0.5" max="2" step="0.05"><output id="tune-speedv"></output></label>
+<label>高さ <input id="tune-shift" type="range" min="-6" max="6" step="0.5"><output id="tune-shiftv"></output></label>
+<label>抑揚 <input id="tune-range" type="range" min="0" max="2" step="0.1"><output id="tune-rangev"></output></label></div></div></section>
+</main>
+<footer><div class="in"><div><h2>大きさの内訳</h2><div id="size"></div></div>
+<div><h2>元にしたもの</h2><p>声は <a href="https://github.com/simulacra-inc/chibi-tts">chibi-tts</a>、英語は <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro-82M</a>、読みは <a href="https://github.com/o24s/haqumei">Haqumei</a>（どれも Apache-2.0）を手本に学習しました。声のモデル chibi-tts-looped-cnn は非公式の派生モデルで、chibi-tts の公式モデルではありません。</p></div></div></footer>
+<script type="module" src="app.js"></script>
+</body></html>

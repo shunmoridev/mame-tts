@@ -1,0 +1,37 @@
+(module (memory (export "m") 1)
+ ;; o[n,m] = a[n,k] x b[k,m]; k and m are multiples of 4
+ (func (export "mm") (param $a i32) (param $b i32) (param $o i32) (param $n i32) (param $k i32) (param $m i32)
+  (local $j i32) (local $l i32) (local $p i32) (local $q0 i32) (local $q1 i32) (local $q2 i32) (local $q3 i32) (local $v v128) (local $s i32)
+  (local $x0 v128) (local $x1 v128) (local $x2 v128) (local $x3 v128)
+  (local.set $s (i32.shl (local.get $m) (i32.const 2)))
+  (block $end (loop $row
+   (br_if $end (i32.eqz (local.get $n)))
+   (memory.fill (local.get $o) (i32.const 0) (local.get $s))
+   (local.set $q0 (local.get $b)) (local.set $j (local.get $k))
+   (loop $col
+    (local.set $v (v128.load (local.get $a)))
+    (local.set $q1 (i32.add (local.get $q0) (local.get $s)))
+    (local.set $q2 (i32.add (local.get $q1) (local.get $s)))
+    (local.set $q3 (i32.add (local.get $q2) (local.get $s)))
+    (if (v128.any_true (local.get $v)) (then
+     (local.set $x0 (i8x16.shuffle 0 1 2 3 0 1 2 3 0 1 2 3 0 1 2 3 (local.get $v) (local.get $v)))
+     (local.set $x1 (i8x16.shuffle 4 5 6 7 4 5 6 7 4 5 6 7 4 5 6 7 (local.get $v) (local.get $v)))
+     (local.set $x2 (i8x16.shuffle 8 9 10 11 8 9 10 11 8 9 10 11 8 9 10 11 (local.get $v) (local.get $v)))
+     (local.set $x3 (i8x16.shuffle 12 13 14 15 12 13 14 15 12 13 14 15 12 13 14 15 (local.get $v) (local.get $v)))
+     (local.set $p (local.get $o)) (local.set $l (local.get $m))
+     (loop $in
+      (v128.store (local.get $p) (f32x4.add (v128.load (local.get $p)) (f32x4.add
+        (f32x4.add (f32x4.mul (local.get $x0) (v128.load (local.get $q0))) (f32x4.mul (local.get $x1) (v128.load (local.get $q1))))
+        (f32x4.add (f32x4.mul (local.get $x2) (v128.load (local.get $q2))) (f32x4.mul (local.get $x3) (v128.load (local.get $q3)))))))
+      (local.set $p (i32.add (local.get $p) (i32.const 16)))
+      (local.set $q0 (i32.add (local.get $q0) (i32.const 16))) (local.set $q1 (i32.add (local.get $q1) (i32.const 16)))
+      (local.set $q2 (i32.add (local.get $q2) (i32.const 16))) (local.set $q3 (i32.add (local.get $q3) (i32.const 16)))
+      (br_if $in (local.tee $l (i32.sub (local.get $l) (i32.const 4))))))
+     (else (local.set $q3 (i32.add (local.get $q3) (local.get $s)))))
+    (local.set $q0 (local.get $q3))
+    (local.set $a (i32.add (local.get $a) (i32.const 16)))
+    (br_if $col (local.tee $j (i32.sub (local.get $j) (i32.const 4)))))
+   (local.set $o (i32.add (local.get $o) (local.get $s)))
+   (local.set $n (i32.sub (local.get $n) (i32.const 1)))
+   (br $row))))
+)

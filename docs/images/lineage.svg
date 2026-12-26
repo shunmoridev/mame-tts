@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 660" width="980" height="660" role="img" aria-labelledby="t d">
+  <title id="t">mame-tts の系譜</title>
+  <desc id="d">声は tiny-voca、chibi-tts、chibi-tts-looped-cnn の順につながり、英語は Kokoro にも習った。読みは Haqumei からmame-yomiへつながる。声、英語の発音、読みの3つを組み合わせたものがmame-ttsになる。</desc>
+  <style>
+    text { font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP', sans-serif; fill: #1f2933; }
+    .name { font-size: 19px; font-weight: 700; }
+    .long { font-size: 17px; }
+    .sub { font-size: 14px; }
+    .num { font-size: 12.5px; fill: #52606d; }
+    .group { font-size: 17px; font-weight: 700; fill: #1f3a5f; }
+    .box { fill: #fff; stroke: #9aa5b1; stroke-width: 1.2; }
+    .mame { fill: #e6edf5; stroke: #1f3a5f; stroke-width: 2; }
+    .goal { fill: #1f3a5f; }
+    .on { fill: #fff; }
+    .code { fill: none; stroke: #3e4c59; stroke-width: 2; marker-end: url(#a); }
+    .learn { fill: none; stroke: #2f7f86; stroke-width: 2; stroke-dasharray: 7 5; marker-end: url(#b); }
+    .join { fill: none; stroke: #1f3a5f; stroke-width: 5; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3e4c59"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2f7f86"/></marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="979" height="659" fill="#fff" stroke="#cbd2d9"/>
+
+  <text class="group" x="28" y="40">声を作る部分</text>
+  <text class="group" x="28" y="356">文字の読み方を決める部分</text>
+  <path d="M28 330H790" stroke="#cbd2d9"/>
+
+  <path class="code" d="M226 101C254 101 250 155 278 155"/>
+  <path class="learn" d="M226 217C254 217 250 180 278 180"/>
+  <path class="code" d="M486 157H562"/>
+  <path class="learn" d="M486 177H562"/>
+  <path class="learn" d="M486 267C526 267 522 197 562 197"/>
+  <path class="learn" d="M486 428C526 428 522 393 562 393"/>
+  <path class="learn" d="M486 446C526 446 522 495 562 495"/>
+  <path class="join" d="M770 168H808V393H770M770 276H830"/>
+
+  <g text-anchor="middle">
+    <rect class="box" x="26" y="58" width="200" height="86" rx="4"/>
+    <text class="name" x="126" y="88">tiny-voca</text>
+    <text class="sub" x="126" y="111">英語の読み上げソフト</text>
+    <text class="num" x="126" y="131">声の波形の作り方のもと</text>
+    <rect class="box" x="26" y="174" width="200" height="86" rx="4"/>
+    <text class="name" x="126" y="204">Irodori-TTS</text>
+    <text class="sub" x="126" y="227">日本語の読み上げソフト</text>
+    <text class="num" x="126" y="247">声のお手本</text>
+    <rect class="box" x="280" y="125" width="206" height="86" rx="4"/>
+    <text class="name" x="383" y="155">chibi-tts</text>
+    <text class="sub" x="383" y="178">日本語の読み上げソフト</text>
+    <text class="num" x="383" y="198">4.53M params</text>
+    <rect class="box" x="280" y="224" width="206" height="86" rx="4"/>
+    <text class="name" x="383" y="254">Kokoro-82M</text>
+    <text class="sub" x="383" y="277">英語の読み上げソフト</text>
+    <text class="num" x="383" y="297">英語の声のお手本</text>
+    <rect class="mame" x="564" y="125" width="206" height="86" rx="4"/>
+    <text class="name long" x="667" y="155">chibi-tts-looped-cnn</text>
+    <text class="sub" x="667" y="178">声を作る（日英4種類の声）</text>
+    <text class="num" x="667" y="198">0.38M params・202KB</text>
+    <rect class="mame" x="564" y="224" width="206" height="86" rx="4"/>
+    <text class="name" x="667" y="254">英語の発音</text>
+    <text class="sub" x="667" y="277">つづりから発音を決める</text>
+    <text class="num" x="667" y="297">発音辞書 CMUdict で学習・107KB</text>
+    <rect class="mame" x="564" y="350" width="206" height="86" rx="4"/>
+    <text class="name" x="667" y="380">mame-yomi</text>
+    <text class="sub" x="667" y="403">漢字の読み方を決める</text>
+    <text class="num" x="667" y="423">0.63M params＋例外の表・265KB</text>
+    <rect class="box" x="564" y="452" width="206" height="86" rx="4"/>
+    <text class="name" x="667" y="482">chibi-yomi</text>
+    <text class="sub" x="667" y="505">漢字の読み方を決める</text>
+    <text class="num" x="667" y="525">本家 chibi-tts 用・10.3M params</text>
+    <rect class="box" x="280" y="395" width="206" height="86" rx="4"/>
+    <text class="name" x="383" y="425">Haqumei</text>
+    <text class="sub" x="383" y="448">辞書で漢字の読みを調べるソフト</text>
+    <text class="num" x="383" y="468">読み方のお手本</text>
+    <rect class="goal" x="830" y="224" width="126" height="104" rx="4"/>
+    <text class="name on" x="893" y="270">mame-tts</text>
+    <text class="sub on" x="893" y="298">全部で約640KB</text>
+  </g>
+
+  <path d="M28 562H952" stroke="#cbd2d9"/>
+  <path class="code" d="M28 588H78"/><text class="sub" x="88" y="593">プログラムや仕組みを受け継いだ</text>
+  <path class="learn" d="M338 588H388"/><text class="sub" x="398" y="593">相手が作った声や読みをお手本に学習した</text>
+  <path class="join" d="M28 627H78"/><text class="sub" x="88" y="632">1つに組み合わせた</text>
+  <rect class="mame" x="339" y="617" width="48" height="20" rx="3"/><text class="sub" x="398" y="632">このプロジェクトで作ったもの</text>
+</svg>
