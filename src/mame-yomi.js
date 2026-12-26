@@ -72,7 +72,7 @@ const Yomi = (() => {
       if (!clock && m === '五分' && after.startsWith('五分') && !/^五分[間後前]/.test(after)) { set(at, 'ブ', 0); continue; }
       if (!clock && OTHER.test(after)) continue;
       // 漢数字だけでは決められないもの: 十分、一分の隙、五分の勝負、二分する
-      if (!clock && !arabic.has(at) && (IDIOM.test(after) || (n === '十' ? !TEN.test(after) && !/(?:あと|約|数|わずか)$/.test(before) : '一五'.includes(n) && !after.startsWith('間') && before + after))) continue;
+      if (!clock && !arabic.has(at) && (IDIOM.test(after) || '一五十'.includes(n) && !TEN.test(after) && !/(?:あと|約|数|わずか)$/.test(before) && (n === '十' || before + after))) continue;
       plain(i, n.length - 1); set(at - 1, FUN[last] ?? NUM[last] ?? out[at - 1].r, last === '七' ? 2 : 1);
       set(at, '二五七九'.includes(last) ? 'フン' : 'プン', 0); if (after[0] === '間') set(at + 1, 'カン', 0);
     }

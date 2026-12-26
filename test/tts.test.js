@@ -235,7 +235,7 @@ test('1〜31日と1〜59分を、算用数字でも漢数字でも、月や時�
     }
     for (let n = 1; n <= 59; n++) {
       if (f === String || n !== 10) assert.equal(read(`${f(n)}分`), minute(n));
-      assert.equal(read(`${f(n)}分間`), minute(n) + 'カン');
+      assert.equal(read(`${f(n)}分間`), minute(n) + 'カン'); assert.equal(read(`${f(n)}分後です`), minute(n) + 'ゴデス'); assert.equal(read(`あと${f(n)}分です`), `アト${minute(n)}デス`);
       for (let h = 1; h <= 24; h++) assert.equal(read(`${f(h)}時${f(n)}分`), `${hour(h)}ジ${minute(n)}`);
     }
   }
