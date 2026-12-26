@@ -6,6 +6,8 @@ G2P、音響モデル、ボコーダー、推論ランタイムを含めて約64
 
 *A lightweight Japanese and English text-to-speech engine (~640 KB) that generates 24 kHz audio from text without runtime dependencies. The acoustic model is an unofficial derivative of chibi-tts (Apache-2.0) and is not affiliated with the authors of chibi-tts. See [NOTICE](NOTICE) and [docs/DATA.md](docs/DATA.md) for attribution and training data sources.*
 
+**[デモ / Live demo](https://shunmoridev.github.io/mame-tts/demo/)**
+
 ## Features
 
 - モデル・推論ランタイムを含めて約640 KB
