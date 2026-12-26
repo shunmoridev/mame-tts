@@ -26,7 +26,7 @@ G2P、音響モデル、ボコーダー、推論ランタイムを含めて約64
 | mame-yomi | 日本語G2P・アクセント推定 | 0.63M + 例外辞書 | 265,050 B |
 | chibi-tts-looped-cnn | 音響モデル | 0.38M | 201,735 B |
 | english | 英語G2P・カタカナ読み推定 | 0.31M + 例外辞書 | 107,459 B |
-| Runtime | 推論・波形合成 | — | 約66 KB |
+| Runtime | 推論・波形合成 | — | 約71 KB |
 | **Total** | | | **約640 KB** |
 
 ## Concept
@@ -37,7 +37,7 @@ G2P、音響モデル、ボコーダー、推論ランタイムを含めて約64
 
 日本語G2Pには、独自に学習した小型モデル mame-yomi を使用しています。mame-yomiは[chibi-yomi](https://huggingface.co/simulacra-inc/chibi-yomi)の圧縮モデルではありません。ただし、英単語のカタカナ読みの学習にはchibi-yomiの単語表を使用しています。
 
-小型化に伴い、日本語の読みの正解率はchibi-yomiの83.5%に対して79.8%となっています。読みの精度を優先する場合は、chibi-ttsの利用も検討してください。
+小型化に伴い、日本語の読みの正解率はchibi-yomiの83.5%に対して79.9%となっています。読みの精度を優先する場合は、chibi-ttsの利用も検討してください。
 
 ## Lineage
 
@@ -239,16 +239,16 @@ new URL("../models/....bin", import.meta.url)
 
 JSUTコーパスの1,000文を対象に、日本語の読みとアクセント型の正解率を測定しました。
 
-- **Reading Accuracy**: 文全体の読みが一致した文の割合
-- **Accent Accuracy**: 読みが一致した文におけるアクセント句単位の正解率
+- **Reading Accuracy**: 文全体の読みが一致した文の割合。長音の書き方の違いは、比べる前にそろえています
+- **Accent Accuracy**: mame-yomiとHaqumeiの両方が読みを正解した786文のうち、句の区切りも両者と正解で一致した3,862句について、拍の高低が正解と一致した割合
 
 | Model | Reading | Accent | Size |
 |---|---:|---:|---:|
-| **mame-yomi** | 79.8% | 81.2% | **0.27 MB** |
+| **mame-yomi** | 79.9% | 81.1% | **0.27 MB** |
 | chibi-yomi（公表値） | 83.5% | 85.6% | 6.8 MB |
 | Haqumei（教師） | 85.3% | 85.8% | 辞書 約104 MB |
 
-アクセント型の評価対象となる文はモデルごとに異なるため、chibi-yomiの公表値とは評価条件が一部異なります。
+アクセント型は、mame-yomiとHaqumeiを同じ句で測っています。chibi-yomiの公表値は、対象の文と句が異なります。
 
 評価方法および評価スクリプト：[eval/jsut/](eval/jsut/)
 

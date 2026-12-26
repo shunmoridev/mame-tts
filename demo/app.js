@@ -11,7 +11,7 @@ const show = name => {
   TABS[name].enter();
 };
 const go = name => { if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name); show(name); };
-const route = () => { const h = location.hash.slice(1); if (TABS[h] || !now) show(TABS[h] ? h : 'read'); };
+const route = () => { const h = location.hash.slice(1); const known = Object.hasOwn(TABS, h); if (known || !now) show(known ? h : 'read'); };
 for (const n of NAMES) {
   $('tab-' + n).onclick = () => go(n);
   $('tab-' + n).onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const m = NAMES[(NAMES.indexOf(n) + d + NAMES.length) % NAMES.length]; go(m); $('tab-' + m).focus(); };
@@ -22,4 +22,4 @@ for (const k of ['keydown', 'pointerup']) addEventListener(k, () => { if (ctx?.s
 /** 文を調声へ渡して、そのタブへ移る */
 const toTune = (text, o) => { sound(); go('tune'); scrollTo(0, 0); tune.open(text, o); };
 type.start(toTune); read.start(toTune); route();
-$('size').innerHTML = [['読み（mame-yomi）', 265], ['声（chibi-tts-looped-cnn）', 202], ['英語の発音', 107], ['プログラム', 66]].map(([n, k]) => `<div><span>${n}</span><i style="width:${k / 265 * 100}%"></i><b>${k}KB</b></div>`).join('');
+$('size').innerHTML = [['読み（mame-yomi）', 265], ['声（chibi-tts-looped-cnn）', 202], ['英語の発音', 107], ['プログラム', 71]].map(([n, k]) => `<div><span>${n}</span><i style="width:${k / 265 * 100}%"></i><b>${k}KB</b></div>`).join('');

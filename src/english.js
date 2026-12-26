@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // english.bin を読み、英語のつづりを音素 (CMUdict の記号) と片仮名の読みにする。依存ライブラリなし。
+import { f16, rn } from './matmul.js';
 const English = (() => {
   const CH = "_abcdefghijklmnopqrstuvwxyz'";
-  const f16 = (dv, o, n) => Float32Array.from({ length: n }, (_, i) => { const x = dv.getUint16(o + i * 2, true), e = x >> 10 & 31, f = x & 1023; return (x >> 15 ? -1 : 1) * (e ? 2 ** (e - 15) * (1 + f / 1024) : 2 ** -14 * f / 1024); });
   const mul = (a, n, k, b, m) => { const o = new Float32Array(n * m); for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const x = a[i * k + j]; if (x) for (let l = 0; l < m; l++) o[i * m + l] += x * b[j * m + l]; } return o; };
-  const rn = (x, d) => { const o = new Float32Array(x.length); for (let i = 0; i < x.length; i += d) { let s = 0; for (let j = 0; j < d; j++) s += x[i + j] ** 2; s = 1 / Math.sqrt(s / d + 1.2e-7); for (let j = 0; j < d; j++) o[i + j] = x[i + j] * s; } return o; };
   const LET = 'エー ビー シー ディー イー エフ ジー エイチ アイ ジェー ケー エル エム エヌ オー ピー キュー アール エス ティー ユー ブイ ダブリュー エックス ワイ ゼット'.split(' ');
   // ---- 英文 → 音素 ----
   const WEAK = new Map('a AX0|an AX0 N|the DH AX0|and AE0 N D|of AX0 V|to T UH0|in IH0 N|for F ER0|at AE0 T|as AE0 Z|is IH0 Z|was W AX0 Z|are AA0 R|were W ER0|be B IY0|been B IH0 N|that DH AE0 T|it IH0 T|he HH IY0|she SH IY0|we W IY0|you Y UW0|i AY0|they DH EY0|his HH IH0 Z|her HH ER0|him HH IH0 M|them DH AX0 M|my M AY0|your Y AO0 R|our AW0 ER0|their DH EH0 R|its IH0 T S|from F R AX0 M|with W IH0 DH|on AA0 N|by B AY0|or AO0 R|but B AX0 T|had HH AE0 D|has HH AE0 Z|have HH AE0 V|can K AE0 N|could K UH0 D|would W UH0 D|should SH UH0 D|will W IH0 L|do D UW0|does D AX0 Z|if IH0 F|than DH AE0 N|me M IY0|us AX0 S'.split('|').map(s => { const [k, ...v] = s.split(' '); return [k, v]; }));
@@ -17,9 +16,16 @@ const English = (() => {
   const digits = m => m.length < 11 ? num(+m).join(' ') : [...m].map(c => ONES[c]).join(' ');
   const year = n => n % 1000 < 10 ? digits(n) : digits(n.slice(0, 2)) + ' ' + (n[2] === '0' ? n[3] === '0' ? 'hundred' : 'oh ' + ONES[n[3]] : digits(String(+n.slice(2))));
   const SEP = ['', ',', '.', '!', '?'], ABBR = { Mr: 'mister', Mrs: 'missus', Ms: 'miss', Dr: 'doctor', St: 'saint', vs: 'versus' };
+  // 1文字の単位は、5G や 3M と区別するため g、m、L だけ
+  const UNIT = { 'km/h': 'キロメートルマイジ', 'm/s': 'メートルマイビョウ', km: 'キロメートル', cm: 'センチメートル', mm: 'ミリメートル', kg: 'キログラム', mg: 'ミリグラム', ml: 'ミリリットル', g: 'グラム', m: 'メートル', l: 'リットル' };
+  const UNITS = /(?<=[0-9] *)(km\/h|m\/s|[kK][mM]|KG|[kK]g|cm|CM|mm|mg|m[lL]|g|m|L(?!サイズ))(?![A-Za-z0-9\/])/g;
+  const ENGLISH = { 'km/h': 'kilometer per hour', km: 'kilometer', cm: 'centimeter', mm: 'millimeter', kg: 'kilogram' };
+  const LONGEST = 45, spell = w => [...w].map(c => LET[c.toUpperCase().charCodeAt(0) - 65] || '').join('');
+  /** 計算は語の長さに比例し、5,000字では何秒もかかるので、10個以上続く同じ字は3個に縮める */
+  const squeeze = t => t.replace(/([A-Za-z])\1{9,}/g, '$1$1$1');
   /** 英文 → [語, 後ろの区切り] */
   function words(t) {
-    t = t.normalize('NFKC').replace(/[’‘]/g, "'").replace(/\b(Mr|Mrs|Ms|Dr|St|vs)\./g, (_, a) => ABBR[a]).replace(/\b([a-z])\.([a-z])\./gi, (_, a, b) => (a + b).toUpperCase() + ' ');
+    t = squeeze(t.normalize('NFKC')).replace(/(?<![0-9.,])([0-9][0-9.,]*) *(km\/h|km|cm|mm|kg)(?![A-Za-z0-9\/])/g, (_, n, u) => `${n} ${n === '1' ? ENGLISH[u] : ENGLISH[u].replace(/^\w+/, '$&s')}`).replace(/[’‘]/g, "'").replace(/\b(Mr|Mrs|Ms|Dr|St|vs)\./g, (_, a) => ABBR[a]).replace(/\b([a-z])\.([a-z])\./gi, (_, a, b) => (a + b).toUpperCase() + ' ');
     t = t.replace(/(^|[\s("',:=~])[-−](?=\$?\d)(?!\d+-\d)/g, '$1minus ').replace(/(\d),(?=\d{3})/g, '$1').replace(/\$(\d+(?:\.\d+)?)( (?:hundred|thousand|million|billion))?/g, '$1$2 dollars').replace(/° *C\b/g, ' degrees Celsius ').replace(/° *F\b/g, ' degrees Fahrenheit ').replace(/(?<=\d *)°/g, ' degrees ').replace(/%/g, ' percent ').replace(/&/g, ' and ').replace(/\+/g, ' plus ').replace(/@/g, ' at ');
     t = t.replace(/(?<![\d.])(1[1-9]\d\d|20\d\d)(?!\.?\d| (?:dollars|percent))/g, m => ' ' + year(m) + ' ').replace(/(\d+)\.(\d+)/g, (_, a, b) => ' ' + digits(a) + ' point ' + [...b].map(c => ONES[c]).join(' ') + ' ').replace(/\d+/g, m => ' ' + digits(m) + ' ');
     const o = [];
@@ -64,6 +70,7 @@ const English = (() => {
     /** 単独で読むときの音素 */
     phones(w) {
       const l = w.toLowerCase(), caps = w.length > 1 && w === w.toUpperCase() && !this.x[0].has(l);
+      if (w.length > LONGEST) return [...l.replace(/'/g, '')].flatMap(c => NAME[c.charCodeAt(0) - 97]);
       if (w.length === 1) return NAME[l.charCodeAt(0) - 97];
       if (caps && (w.length < 4 || !/[AEIOU]/.test(w)) && !WEAK.has(l)) return [...w.replace(/'.*/, '')].flatMap((c, i, a) => NAME[c.charCodeAt(0) - 65].map(p => i < a.length - 1 ? p.replace('1', '2') : p));
       const p = this.word(l, 0).map(p => p === 'AH0' ? 'AX0' : p);
@@ -84,8 +91,8 @@ const English = (() => {
     }
     /** 日本語の文の中の英単語を片仮名に置きかえる。略語 (USB) と1文字はそのまま残す */
     mix(text) {
-      const read = w => KANA.get(w) ?? this.word(w, 1);
-      return text.normalize('NFKC').replace(/(?<=[A-Za-z])’(?=[a-z])/g, "'").replace(/\b(Mrs?|Dr)\./g, '$1').replace(/[A-Za-z]+(?:'[a-z]+)?/g, t => {
+      const read = w => w.length > LONGEST ? spell(w) : KANA.get(w) ?? this.word(w, 1);
+      return squeeze(text.normalize('NFKC')).replace(UNITS, u => UNIT[u.toLowerCase()]).replace(/(?<=[A-Za-z])’(?=[a-z])/g, "'").replace(/\b(Mrs?|Dr)\./g, '$1').replace(/[A-Za-z]+(?:'[a-z]+)?/g, t => {
         const caps = t === t.toUpperCase(), l = t.toLowerCase().replace(/'/g, '');
         if (Object.hasOwn(FIX, l)) return FIX[l];
         const fixed = !caps && KANA.get(t.toLowerCase()); if (fixed) return fixed;

@@ -13,7 +13,7 @@ const EX = [
 // S: 文ごとの {t: 文, parts: 音, n: 長さ, end: 作り終えたか}。play: 鳴らしている間だけある。mark: 止めた場所
 let id = 0, S = [], made = false, busy = false, key = '', play = null, mark = null, raf = 0, lit = null, sum = 0, t0 = 0, wait = null;
 const say = t => { $('msg').textContent = t; }, keyNow = () => JSON.stringify([$('t').value, $('voice').value, $('speed').value]);
-const label = () => { $('go').textContent = play ? '止める' : mark && key === keyNow() ? '続きから読む' : '読み上げる'; $('save').disabled = !made || !S.length; };
+const label = () => { $('go').textContent = play ? '止める' : mark && key === keyNow() ? '続きから読む' : '読み上げる'; $('save').disabled = !made || !S.length || key !== keyNow(); };
 
 // ---- 鳴らす。少し先の分だけを並べておく ----
 const where = () => { const now = ctx.currentTime, m = play.marks.findLast(m => m.t <= now) ?? play.marks[0]; return m ? { i: m.i, off: Math.max(0, Math.min(S[m.i].n, m.off + Math.round((now - m.t) * SR))) } : { i: play.i, off: play.off }; };
@@ -31,7 +31,7 @@ const pump = () => {
 };
 setInterval(pump, 500);
 const stop = () => { if (!play) return; mark = where(); for (const n of play.nodes) { n.onended = null; try { n.stop(); } catch {} } play = null; cancelAnimationFrame(raf); paint(); label(); };
-const from = (i, off) => { stop(); sound(); play = { i, off, at: 0, nodes: new Set(), marks: [] }; mark = null; label(); pump(); tick(); };
+const from = (i, off) => { stop(); sound(); send('read', { hold: false }); play = { i, off, at: 0, nodes: new Set(), marks: [] }; mark = null; label(); pump(); tick(); };
 const paint = () => {
   const w = play?.marks.length ? where() : mark, e = w ? $('list').children[w.i] : null;
   if (e !== lit) { lit?.classList.remove('on'); e?.classList.add('on'); lit = e; if (e && play) { const L = $('list'), y = e.offsetTop - L.offsetTop; if (y < L.scrollTop || y + e.offsetHeight > L.scrollTop + L.clientHeight) L.scrollTop = y - L.clientHeight * .25; } }
@@ -54,7 +54,7 @@ on('read', d => {
     const s = S[d.i], x = d.audio; s.parts.push(toInt(x)); s.n += x.length;
     if (wait === null) { const k = x.findIndex(v => Math.abs(v) > .01); if (k >= 0) wait = performance.now() - t0 + (sum + k) / SR * 1000; }
     sum += x.length; pump();
-    say(`${wait === null ? '' : `声が出るまで${(wait / 1000).toFixed(2)}秒。`}${long(sum / SR)}の音を${(d.ms / 1000).toFixed(2)}秒で作りました。`);
+    if (play) say(`${wait === null ? '' : `声が出るまで${(wait / 1000).toFixed(2)}秒。`}${long(sum / SR)}の音を${(d.ms / 1000).toFixed(2)}秒で作りました。`);
   }
   if (d.end) { busy = false; made = true; if (S.length) S.at(-1).end = true; else { play = null; say('読める文がありません。日本語か英語の文を入れてください。'); } pump(); label(); }
 });
@@ -63,7 +63,10 @@ const begin = () => {
   stop(); key = keyNow(); S = []; made = false; busy = true; mark = null; lit = null; sum = 0; wait = null; $('list').replaceChildren(); $('list').scrollTop = 0; say('準備しています'); t0 = performance.now();
   send('read', { id: ++id, text: $('t').value, voice: +$('voice').value, speed: +$('speed').value }); from(0, 0);
 };
-$('go').onclick = () => { if (play) return stop(); if (key === keyNow() && (busy || S.length)) return mark ? from(mark.i, mark.off) : from(0, 0); begin(); };
+$('go').onclick = () => {
+  if (play) { stop(); send('read', { hold: true }); if (busy) say('止めています。「続きから読む」を押すと、残りの音も作ります。'); return; }
+  if (key === keyNow() && (busy || S.length)) return mark ? from(mark.i, mark.off) : from(0, 0); begin();
+};
 for (const i of ['t', 'voice', 'speed']) $(i).addEventListener('input', () => { $('speedv').textContent = (+$('speed').value).toFixed(1) + '倍'; label(); });
 $('save').onclick = () => saveFile('mame-tts.wav', wav(S.flatMap(s => s.parts))).catch(() => say('保存されませんでした。'));
 
@@ -71,5 +74,5 @@ export const start = f => {
   toTune = f;
   $('ex').append(...EX.map(([n, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { $('t').value = t; begin(); }; return b; })); label();
 };
-export const enter = () => send('read', { hold: false });
+export const enter = () => {};
 export const leave = () => { stop(); send('read', { hold: true }); };

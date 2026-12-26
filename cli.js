@@ -10,11 +10,15 @@ try {
   const text = positionals.join(' ');
   if (v.help) console.log(USAGE);
   else if (!text) throw new Error(USAGE);
-  else if (v.kana) console.log((await load()).kana(text));
   else {
-    const speaker = await load();
-    const { audio, sampleRate } = speaker.speak(text, { voice: v.voice, speed: Number(v.speed) });
-    fs.writeFileSync(v.output, wav(audio, sampleRate));
-    console.log(`${v.output} (${(audio.length / sampleRate).toFixed(1)}秒)`);
+    const speaker = await load(), options = { voice: v.voice, speed: Number(v.speed) };
+    if (v.kana) {
+      speaker.stream(text, options);   // 呼んだ時点では、声と速さの検査だけをする
+      console.log(speaker.kana(text));
+    } else {
+      const { audio, sampleRate } = speaker.speak(text, options);
+      fs.writeFileSync(v.output, wav(audio, sampleRate));
+      console.log(`${v.output} (${(audio.length / sampleRate).toFixed(1)}秒)`);
+    }
   }
 } catch (e) { console.error(e.message); process.exitCode = 1; }

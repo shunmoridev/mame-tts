@@ -1,6 +1,7 @@
 // 「調声」タブ。アクセント、イントネーション、長さを切り替えて直す
 import {ctx,on,saveFile,send,sound,toInt,wav} from './common.js';
 import {arrive,fresh,Later,touch} from './rev.js';
+import {usable} from './saved.js';
 
 const $=i=>document.getElementById('tune-'+i),KEY='mame-tts-tune',W1=52,ST=Math.LN2/12,NS='http://www.w3.org/2000/svg',copy=x=>JSON.parse(JSON.stringify(x));
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(t==='button')e.type='button';return e};
@@ -8,7 +9,8 @@ const HZ=[[70,320],[160,740],[80,420],[48,260]],OPT={speed:1,shift:0,range:1},FM
 let S=[],cur=0,tab=0,more=false,cols=[],id=0,play=null,raf=0,next=-1,drag=null,undo=[],redo=[],asks={},askN=0,last='',from=null,only=false;
 const say=t=>$('msg').textContent=t,post=d=>send('tune',d);
 const ask=(i,first)=>{const s=S[i];post({id,i,rev:touch(s),first:first?1:0,s:s.s,voice:+$('voice').value,speed:s.o.speed,shift:s.o.shift*ST,range:s.o.range})};
-const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({text:$('t').value,last,voice:$('voice').value,live:$('live').checked,cur,tab,S:S.map(({s,s0,o,o0})=>({s,s0,o,o0}))}))}catch{}};
+const forget=()=>{try{localStorage.removeItem(KEY)}catch{}},first=()=>$('t').value===$('t').defaultValue&&$('voice').value==='0'&&$('live').checked&&!tab&&!edited();
+const keep=()=>{if(first())return forget();try{localStorage.setItem(KEY,JSON.stringify({text:$('t').value,last,voice:$('voice').value,live:$('live').checked,cur,tab,S:S.map(({s,s0,o,o0})=>({s,s0,o,o0}))}))}catch{}};
 // ---- 画面。アクセント、イントネーション、長さを切り替えて直す ----
 const range=()=>HZ[+$('voice').value].map(h=>Math.log(h/200)),hz=v=>Math.round(200*Math.exp(v))+'Hz',ms=v=>Math.round(v*1000)+'ミリ秒';
 const HOW=['スライダーを左右に動かすか、文字を押すと、声が下がる場所が変わります。上の段が高い音、下の段が低い音です。','スライダーを上下に動かすと、その音の高さが変わります。','スライダーを上下に動かすと、その音の長さが変わります。左の薄い方が子音、右の濃い方が母音です。'];
@@ -54,7 +56,7 @@ async function fix(p,v,old){const k=v.normalize('NFKC').trim().replace(/[ぁ-ゖ
 const snap=()=>({i:cur,v:JSON.stringify([S[cur].s,S[cur].o])});
 const put=h=>{const s=S[h.i];[s.s,s.o]=JSON.parse(h.v)};
 const again=(i,sound)=>{keep();S[i].say=sound&&$('live').checked;ask(i,true);draw()};
-const commit=b=>{if(b.v===snap().v)return draw();undo.push(b);if(undo.length>200)undo.shift();redo=[];audio();next=-1;again(cur,true)};
+const commit=b=>{if(b.v===snap().v)return draw();restored=false;undo.push(b);if(undo.length>200)undo.shift();redo=[];audio();next=-1;again(cur,true)};
 const edit=f=>{const b=snap();f();commit(b)};
 let kb=null,kt=0;const settle=()=>{clearTimeout(kt);const b=kb;kb=null;if(b&&b.i===cur)commit(b)},typed=f=>{kb??=snap();f();clearTimeout(kt);kt=setTimeout(settle,350)};
 const step=(a,b)=>{const h=a.pop();if(!h)return;halt();cur=h.i;b.push(snap());put(h);S[cur].info=S[cur].gaps=null;audio();list();again(cur,true)};
@@ -72,7 +74,7 @@ const audio=sound;
 const show=i=>{if(cur!==i){cur=i;draw();$('view').scrollLeft=0}list()};
 const list=()=>$('list').replaceChildren(...S.length>1?S.map((s,i)=>{const b=el('button','s',s.s.text);b.ariaCurrent=String(i===cur);b.onclick=()=>{next=-1;halt();show(i);keep()};return b}):[]);
 // ---- 計算の結果 ----
-on('tune',d=>{if(d.ask){asks[d.ask]?.(d.moras);delete asks[d.ask];return}if(d.id!==id)return;if(d.error){later.cancel();return say('音にできませんでした: '+d.error)}
+on('tune',d=>{if(d.ask){asks[d.ask]?.(d.moras);delete asks[d.ask];return}if(d.id!==id)return;if(d.error){later.cancel();if(restored)return startOver();return say('音にできませんでした: '+d.error)}
  if(d.list){const o=from?{...OPT,speed:from.speed}:OPT;S=d.list.map(s=>({s,s0:copy(s),o:{...o},o0:{...o}}));undo=[];redo=[];cur=from?spot($('t').value,from.at):0;if(from&&S.length){next=cur;only=true}from=null;list();draw();if(!S.length){next=-1;icon();return say('読める文がありません。日本語か英語の文を入れてください。')}S.forEach((_,i)=>ask(i,i===cur));keep();return}
  const s=S[d.i];if(!s||d.rev!==s.rev)return;let m=0;for(const x of d.wave)m=Math.max(m,Math.abs(x));if(m>.99)for(let i=0;i<d.wave.length;i++)d.wave[i]*=.99/m;
  const b=new AudioBuffer({length:d.wave.length,numberOfChannels:1,sampleRate:24000});b.copyToChannel(d.wave,0);arrive(s,d.rev,b);s.info=d.units;s.gaps=d.gaps;say(`${s.b.duration.toFixed(1)}秒の音を${(d.ms/1000).toFixed(2)}秒で作りました。`);
@@ -83,7 +85,7 @@ const edited=()=>S.some(s=>JSON.stringify([s.s,s.o])!==JSON.stringify([s.s0,s.o0
 const pack=()=>copy({text:last,voice:$('voice').value,cur,S:S.map(({s,s0,o,o0})=>({s,s0,o,o0}))});
 const restore=q=>{$('t').value=q.text;last=q.last??q.text;$('voice').value=q.voice;cur=Math.min(q.cur|0,q.S.length-1);later.cancel();S=q.S.map(s=>({...s,o0:s.o0??{...OPT}}));undo=[];redo=[];next=-1;id++;halt();list();draw();S.forEach((_,i)=>ask(i,i===cur));keep()};
 let before=null;$('before').onclick=()=>{const q=before;before=edited()?pack():null;$('before').hidden=!before;restore(q)};
-const analyze=()=>{if(edited()){before=pack();$('before').hidden=false}last=$('t').value;id++;S=[];later.cancel();halt();list();draw();say('読みを調べています');post({id,text:$('t').value})};
+const analyze=()=>{if(edited()){before=pack();$('before').hidden=false}last=$('t').value;restored=false;id++;S=[];later.cancel();halt();list();draw();say('読みを調べています');post({id,text:$('t').value})};
 $('go').onclick=()=>{audio();settle();if(play||next>=0){next=-1;halt();return}if($('t').value===last&&S.length){if(fresh(S[0]))start(0,true);else next=0;icon();return}next=0;only=false;from=null;analyze();icon()};
 $('play').onclick=()=>{audio();settle();if(play){next=-1;return halt()}if(fresh(S[cur]))start(cur,false);else S[cur].say=true};
 $('voice').onchange=()=>{halt();next=-1;S.forEach((s,i)=>{s.info=s.gaps=s.b=null;ask(i,i===cur)});if(S[cur]&&ctx)S[cur].say=$('live').checked;draw();keep()};
@@ -92,9 +94,11 @@ $('live').onchange=keep;$('t').oninput=keep;
 const later=new Later(),save=(name,list)=>{settle();if(!later.ask(list,()=>saveFile(name,wav(list.map(s=>toInt(s.b.getChannelData(0))))).catch(()=>say('保存されませんでした。'))))say('音を作っています。できたら保存します。')};
 $('save').onclick=()=>save('mame-tts.wav',[S[cur]]);$('saveall').onclick=()=>save('mame-tts-all.wav',[...S]);
 // ---- 開始。前回の続きがあれば戻す ----
-let begun=false;
+let begun=false,restored=false;
+const startOver=()=>{forget();restored=false;before=null;$('before').hidden=true;undo=[];redo=[];S=[];next=-1;from=null;$('t').value=$('t').defaultValue;$('voice').value='0';$('live').checked=true;tab=0;analyze()};
+$('forget').onclick=()=>{if(confirm('入れた文と、直した内容を消します。元には戻せません。'))startOver()};
 const begin=()=>{if(begun)return;begun=true;let q=null;try{q=JSON.parse(localStorage.getItem(KEY))}catch{}
- if(q?.S?.length){$('live').checked=q.live;tab=q.tab|0;restore(q);}};
+ if(!q)return;if(!usable(q))return forget();$('live').checked=q.live;tab=q.tab;restored=true;restore(q)};
 export const enter=()=>{begin();if(!S.length&&!last)analyze();icon()};
 export const leave=()=>{next=-1;halt();for(const s of S)s.say=false};
 /** ほかのタブから文を受けとる。o: {voice, speed, at: カーソルの位置} */

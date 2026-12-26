@@ -214,4 +214,52 @@ test('コマンドの --help と -h は使い方を出して正常に終わる',
   const run = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('../cli.js', import.meta.url)), ...args], { encoding: 'utf8' });
   for (const flag of ['--help', '-h']) { const r = run(flag); assert.equal(r.status, 0); assert.match(r.stdout, /使い方/); assert.equal(r.stderr, ''); }
   assert.equal(run().status, 1);
+  assert.match(run('はい', '--kana').stdout, /ハ'?イ/);
+  for (const [flag, value] of [['--voice', 'だれか'], ['--speed', '0'], ['--speed', 'x']]) { const r = run('はい', '--kana', flag, value); assert.equal(r.status, 1, value); assert.equal(r.stdout, ''); }
+});
+
+const kanji = n => (n >= 10 ? (n >= 20 ? '一二三四五'[Math.floor(n / 10) - 1] : '') + '十' : '') + (n % 10 ? '一二三四五六七八九'[n % 10 - 1] : '');
+const ONES = ['', 'イチ', 'ニ', 'サン', 'ヨン', 'ゴ', 'ロク', 'ナナ', 'ハチ', 'キュウ'], tens = n => n < 10 ? '' : (n < 20 ? '' : ONES[Math.floor(n / 10)]) + 'ジュウ';
+
+test('1〜31日と1〜59分を、算用数字でも漢数字でも、月や時の後でも正しく読む', () => {
+  const Y = Yomi.load(file('mame-yomi.bin')), read = t => Y.read(t).map(e => e.r).join('');
+  const DAY = ['', 'イチニチ', 'フツカ', 'ミッカ', 'ヨッカ', 'イツカ', 'ムイカ', 'ナノカ', 'ヨウカ', 'ココノカ', 'トオカ'], SINO = { 7: 'シチ', 9: 'ク' };
+  const day = n => DAY[n] ?? (n === 20 ? 'ハツカ' : n % 10 === 4 ? tens(n) + 'ヨッカ' : tens(n) + (SINO[n % 10] ?? ONES[n % 10]) + 'ニチ');
+  const MINUTE = ['', 'イップン', 'ニフン', 'サンプン', 'ヨンプン', 'ゴフン', 'ロップン', 'ナナフン', 'ハップン', 'キュウフン'], minute = n => n % 10 ? tens(n) + MINUTE[n % 10] : tens(n).slice(0, -3) + 'ジュップン';
+  const MONTH = ['', 'イチ', 'ニ', 'サン', 'シ', 'ゴ', 'ロク', 'シチ', 'ハチ', 'ク', 'ジュウ', 'ジュウイチ', 'ジュウニ'];
+  const HOUR = ['', 'イチ', 'ニ', 'サン', 'ヨ', 'ゴ', 'ロク', 'シチ', 'ハチ', 'ク'], hour = h => h === 20 ? 'ニジュウ' : tens(h) + HOUR[h % 10];
+  for (const f of [String, kanji]) {
+    for (let n = 1; n <= 31; n++) {
+      assert.equal(read(`${f(n)}日`), day(n)); assert.equal(read(`${f(n)}日間`), day(n) + 'カン'); assert.equal(read(`締め切りは${f(n)}日です`), `シメキリワ${day(n)}デス`);
+      for (let m = 1; m <= 12; m++) assert.equal(read(`${f(m)}月${f(n)}日`), MONTH[m] + 'ガツ' + (n === 1 ? 'ツイタチ' : day(n)));
+    }
+    for (let n = 1; n <= 59; n++) {
+      if (f === String || n !== 10) assert.equal(read(`${f(n)}分`), minute(n));
+      assert.equal(read(`${f(n)}分間`), minute(n) + 'カン');
+      for (let h = 1; h <= 24; h++) assert.equal(read(`${f(h)}時${f(n)}分`), `${hour(h)}ジ${minute(n)}`);
+    }
+  }
+});
+
+test('時間ではない「分」と、日付ではない「日」はそのまま読む', async () => {
+  const speaker = await load();
+  for (const [text, want] of [['3分の1', 'サンブンノイチ'], ['4分の3', 'ヨンブンノサン'], ['三分の一', 'サンブンノイチ'], ['十分です', 'ジュウブンデス'], ['三分咲き', 'サンブザキ'], ['五分五分', 'ゴブゴブ'], ['3割5分', 'サンワリゴブ'], ['3人分', 'サンニンブン'], ['3分から', 'サンプンカラ'], ['3分しか', 'サンプンシカ'], ['3分30秒', 'サンプンサンジュウビョウ'], ['三日月', 'ミカヅキ']])
+    assert.equal(speaker.kana(text).replace(/['/]/g, ''), want, text);
+});
+
+test('単位、分数、数式を読む', async () => {
+  const speaker = await load();
+  for (const [text, want] of [['5cm', 'ゴセンチメートル'], ['3kg', 'サンキログラム'], ['60km/hで', 'ロクジュッキロメートルマイジデ'], ['1/3', 'サンブンノイチ'], ['1+1=2', 'イチプラスイチイコールニ'], ['3-1=2', 'サンマイナスイチイコールニ']])
+    assert.equal(speaker.kana(text).replace(/['/]/g, ''), want, text);
+  for (const text of ['1/3(金)', '2026/1/3', '5/3']) assert.doesNotMatch(speaker.kana(text), /ブンノ|ブ'ンノ/, text);
+  assert.match(speaker.kana('5Gと3M'), /ジー.*エム/);
+  const E = English.load(file('english.bin'));
+  assert.deepEqual(E.symbols('It is 5 km away.'), E.symbols('It is 5 kilometers away.'));
+});
+
+test('長い英単語は、1語としての計算に上限がある', () => {
+  const E = English.load(file('english.bin')), word = E.word; let longest = 0;
+  E.word = function (t, kana) { longest = Math.max(longest, t.length); return word.call(this, t, kana); };
+  for (const t of ['a'.repeat(5000), 'abcdefghij'.repeat(500)]) { assert.ok(E.symbols(t).ids.length > 2); assert.ok(E.mix(`これは${t}です`).length > 5); }
+  assert.ok(longest <= 45, `${longest}文字`);
 });

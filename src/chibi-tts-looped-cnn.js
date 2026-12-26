@@ -2,7 +2,7 @@
 // 音素への変換、無声化、波形の生成は chibi-tts (Copyright 2026 Sakasegawa, Apache-2.0) の方式を
 // JavaScript へ書き直したもの。波形生成の方式は tiny-voca (Muhammed Nazeem, Apache-2.0) に由来する。
 // 声のモデルの構造とファイル形式は chibi-tts と異なる。詳細は NOTICE を参照。
-import { matmul, multiplier } from './matmul.js';
+import { f16, matmul, multiplier, rn } from './matmul.js';
 const Voice = (() => {
   const SR = 24000, HOP = 256, OUT = 135, MID = [-.24, .778, -.12, -.653];   // MID は声ごとの高さの中心 (log(Hz / 200))
   // ---- 読み → 音素 (chibi-tts の入力形式) ----
@@ -114,7 +114,6 @@ const Voice = (() => {
   }
 
   // ---- 数値計算の部品 ----
-  const f16 = (dv, o, n) => { const r = new Float32Array(n); for (let i = 0; i < n; i++) { const x = dv.getUint16(o + i * 2, true), e = x >> 10 & 31, f = x & 1023; r[i] = (x >> 15 ? -1 : 1) * (e ? 2 ** (e - 15) * (1 + f / 1024) : 2 ** -14 * f / 1024); } return r; };
   /** 後ろに足し、使い終えた前の方を捨てられる列。at(i) は通し番号 i の置き場所 */
   class Tape {
     constructor(d) { this.d = d; this.a = new Float32Array(d * 64); this.from = this.end = 0; }
@@ -127,7 +126,6 @@ const Voice = (() => {
     drop(i) { i = Math.min(i, this.end); if ((i - this.from) * 2 < this.end - this.from) return; if (i > this.from) { this.a.copyWithin(0, this.at(i), this.at(this.end)); this.from = i; } }
     cut(i, j) { return this.a.slice(this.at(i), this.at(j)); }
   }
-  const rn = (x, d) => { const o = new Float32Array(x.length); for (let i = 0; i < x.length; i += d) { let s = 0; for (let j = 0; j < d; j++) s += x[i + j] ** 2; s = 1 / Math.sqrt(s / d + 1.2e-7); for (let j = 0; j < d; j++) o[i + j] = x[i + j] * s; } return o; };
   const hann = n => Float64Array.from({ length: n }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / n));
   function FFT(n) {
     const c = new Float64Array(n / 2), s = new Float64Array(n / 2), rev = new Uint16Array(n), lg = Math.log2(n);

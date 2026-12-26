@@ -43,7 +43,8 @@
 <div class="row line"><button type="button" id="tune-play" class="main">再生</button><button type="button" id="tune-undo">元に戻す</button><button type="button" id="tune-redo">やり直す</button><button type="button" id="tune-reset">この文を最初の状態へ</button><button type="button" id="tune-save">この文をWAVで保存</button><button type="button" id="tune-saveall">全部つなげて保存</button><label><input type="checkbox" id="tune-live" checked> 直したらすぐ再生</label></div>
 <div class="row line"><label>速さ <input id="tune-speed" type="range" min="0.5" max="2" step="0.05"><output id="tune-speedv"></output></label>
 <label>高さ <input id="tune-shift" type="range" min="-6" max="6" step="0.5"><output id="tune-shiftv"></output></label>
-<label>抑揚 <input id="tune-range" type="range" min="0" max="2" step="0.1"><output id="tune-rangev"></output></label></div></div></section>
+<label>抑揚 <input id="tune-range" type="range" min="0" max="2" step="0.1"><output id="tune-rangev"></output></label></div></div>
+<div class="note"><p>入れた文と直した内容は、次に開いたときに続けられるよう、このブラウザの中に残します。外へは送りません。</p><div class="row"><button type="button" id="tune-forget">残した文を消す</button></div></div></section>
 </main>
 <footer><div class="in"><div><h2>大きさの内訳</h2><div id="size"></div></div>
 <div><h2>元にしたもの</h2><p>声は <a href="https://github.com/simulacra-inc/chibi-tts">chibi-tts</a>、英語は <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro-82M</a>、読みは <a href="https://github.com/o24s/haqumei">Haqumei</a>（どれも Apache-2.0）を手本に学習しました。声のモデル chibi-tts-looped-cnn は非公式の派生モデルで、chibi-tts の公式モデルではありません。</p></div></div></footer>

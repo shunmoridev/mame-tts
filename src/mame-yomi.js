@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // mame-yomi.bin を読み、日本語の文を片仮名の読みにする。依存ライブラリなし。
-import { matmul, multiplier } from './matmul.js';
+import { f16, matmul, multiplier, rn } from './matmul.js';
 const Yomi = (() => {
   const KANA = [''];
   for (let c = 0x30a1; c <= 0x30fa; c++) KANA.push(String.fromCharCode(c));
   KANA.push('ー');
   const TPL = [[0,1],[1,0],[1,1],[0,2],[2,0],[1,2],[2,1],[0,3],[3,0],[2,2],[1,3],[3,1]];
   const LET = 'エー ビー シー ディー イー エフ ジー エイチ アイ ジェー ケー エル エム エヌ オー ピー キュー アール エス ティー ユー ブイ ダブリュー エックス ワイ ゼット'.split(' ');
-  const PUN = /[^\p{L}\p{N}_ー々%]+/gu, isKanji = c => c >= '一' && c <= '鿿';
+  const PUN = /[^\p{L}\p{N}_ー々%\ue001]+/gu, isKanji = c => c >= '一' && c <= '鿿';
 
   // ---- 前処理: 数字を漢数字へ、々を直前の漢字へ ----
   const D = '〇一二三四五六七八九', DZ = '零一二三四五六七八九', B = BigInt;
@@ -24,14 +24,55 @@ const Yomi = (() => {
   // 数字の前の - と − のうち、負の数と分かるものだけ。範囲 (10-20) や、日付や番号のように続くものは除く。
   // 英単語は先に片仮名になるので (COVID-19)、片仮名と漢字の後も負の数とみなさない
   const NEGATIVE = /(^|[\s(「『【〈《、。,:=〜~ぁ-ゖ])[-−](?=[0-9])(?![0-9]+-[0-9])/gu;
+  const SIGN = { '+': 'プラス', '×': 'カケル', '÷': 'ワル' };
+  /** 1/3 は日付とも読めるので、10までの真分数で、日付らしい語が続かないものだけを分数にする */
+  const formula = t => t.replace(/(?<![0-9./⁄-])([1-9])[/⁄]([2-9]|10)(?![0-9/⁄-]|\.[0-9]| *\(|から|まで|発売|締)/g, (m, a, b) => +a < +b ? `${b}分の${a}` : m)
+    .replace(/(?<=[0-9]) *= *([-−]?)(?=[0-9])/g, (_, minus) => 'イコール' + (minus && 'マイナス')).replace(/(?<=[0-9]) *([+×÷]) *(?=[0-9])/g, (_, c) => SIGN[c]).replace(/(?<=[0-9]) *[-−] *(?=[0-9.]+イコール)/g, 'マイナス');
+  /** 算用数字に続く「分」には、漢数字の「十分」と区別する印 \ue001 を付ける */
   function norm(t) {
-    t = t.normalize('NFKC').replace(/[𠮷髙﨑]/gu, c => VARIANT[c]);
+    t = formula(t.normalize('NFKC').replace(/[\ue000\ue001]/g, ' ').replace(/[𠮷髙﨑]/gu, c => VARIANT[c]));
     t = t.replace(NEGATIVE, '$1マイナス').replace(/(?:マイナス)?[0-9][0-9.,]* *° *F(?![A-Za-z])/g, '華氏$&').replace(/° *[CF](?![A-Za-z])|(?<=[0-9] *)°/g, '度').replace(/(?<=\d) +(?=\D)|(?<=\D) +(?=\d)/g, '');
     t = t.replace(/(?<![0-9])0[0-9]*(?:-[0-9]+)+/g, m => each(m.replace(/-/g, '')));
     t = t.replace(/(?<=[0-9])\.(?=[0-9])/g, '\ue000');   // 小数点
     t = t.replace(/[0-9]{1,3}(?:,[0-9]{3})+(?![0-9])|[0-9]+/g, (m, i) => {
-      const s = m.replace(/,/g, ''); return t[i - 1] === '\ue000' ? each(s) : num(s); });
+      const s = m.replace(/,/g, ''); return (t[i - 1] === '\ue000' ? each(s) : num(s)) + (t[i + m.length] === '分' ? '\ue001' : ''); });
     return t.replace(/\ue000/g, '点').replace(/[ \u3000]/g, '').replace(/([一-鿿])々+/g, m => m[0].repeat(m.length));
+  }
+
+  // ---- 日付と時間の読み。モデルがよく間違えるので、表で決める ----
+  const NUM = { 一: 'イチ', 二: 'ニ', 三: 'サン', 四: 'ヨン', 五: 'ゴ', 六: 'ロク', 七: 'ナナ', 八: 'ハチ', 九: 'キュウ', 十: 'ジュウ' };
+  const DAY = { 二: 'フツ', 三: 'ミッ', 四: 'ヨッ', 五: 'イツ', 六: 'ムイ', 七: 'ナノ', 八: 'ヨウ', 九: 'ココノ', 十: 'トオ' }, FUN = { 一: 'イッ', 六: 'ロッ', 八: 'ハッ', 十: 'ジュッ', 百: 'ヒャッ' };
+  const K = '一二三四五六七八九', R = r => new RegExp(r.source.replaceAll('#', K), r.flags);
+  const DATE = R(/(?<![〇零#十百千万点第])([二三]?十)?([#])?日(?!本|月(?!曜))/g);
+  const MINUTE = R(/(?<![〇零#十百千万])((?:[#]?千)?(?:[#]?百)?(?:[#]?十)?[#]?)分/g);
+  // 時間ではない「分」: 三割五分、36度5分、三分咲き、四分音符など
+  const RATIO = R(/(?:[割寸腹村][#]分|度.分|五分五分)$/), OTHER = /^(?:[割咲刈粥丈袖目裂母類野岐散析担布位冊隊厘通]|子(?!供)|音符|休符|どおり|五分(?!間|後|前))/;
+  const IDIOM = R(/^(?:の[計魂星理]|し(?!か)|する|すれ|され|[#十](?![#十]*秒))/), TEN = /^(?:間|後|前|以内|毎|ごと|おき(?!を)|遅れ)/;
+  /** arabic は、算用数字に続く「分」の位置 */
+  function calendar(out, arabic) {
+    const s = out.map(e => e.c.length === 1 ? e.c : '□').join('');
+    const set = (i, r, fall) => { const e = out[i]; if (e.r === r) return; e.r = r; if ('fall' in e) { e.fall = fall; if (!NUM[e.c]) e.head = 0; } };
+    const plain = (i, n) => { for (let k = 0; k < n; k++) if (NUM[s[i + k]]) set(i + k, NUM[s[i + k]], 0); };
+    for (const { 0: m, 1: ten = '', 2: one = '', index: i } of s.matchAll(DATE)) {
+      const day = i + m.length - 1;
+      if (m === '日' || m === '一日') continue;
+      if (m === '二十日') { set(i, 'ハツ', 0); set(i + 1, '', 0); set(day, 'カ', 0); continue; }
+      if (one === '四' || !ten || m === '十日') { plain(i, m.length - 2); set(day - 1, DAY[s[day - 1]], 0); set(day, 'カ', 0); continue; }
+      plain(i, m.length - 1); if (one === '七') set(day - 1, 'シチ', 2); if (one === '九') set(day - 1, 'ク', 1); set(day, 'ニチ', 0);
+    }
+    for (const { index: i } of s.matchAll(/(?<=[二三四五六七八九十]|十一)時/g)) { if (out[i].r === 'トキ') set(i, 'ジ', 1); if (s[i - 1] === '七') set(i - 1, 'シチ', 2); }
+    for (const { index: i } of s.matchAll(R(/(?<=点[#])日/g))) { plain(i - 1, 1); set(i, 'ニチ', 0); }
+    for (const { 0: m, 1: n, index: i } of s.matchAll(MINUTE)) {
+      if (!n) continue;
+      const at = i + n.length, last = n.at(-1), before = s.slice(Math.max(0, i - 3), i), after = s.slice(at + 1), clock = before.endsWith('時');
+      if (!clock && R(/^の[#十百千万]/).test(after)) { plain(i, n.length); set(at, 'ブン', 0); continue; }
+      if (!clock && RATIO.test(before + m)) { plain(i, n.length); set(at, 'ブ', 0); continue; }
+      if (!clock && OTHER.test(after)) continue;
+      // 漢数字だけでは決められないもの: 十分、一分の隙、五分の勝負、二分する
+      if (!clock && !arabic.has(at) && (IDIOM.test(after) || (n === '十' ? !TEN.test(after) && !/(?:あと|約|数|わずか)$/.test(before) : '一五'.includes(n) && !after.startsWith('間')))) continue;
+      plain(i, n.length - 1); set(at - 1, FUN[last] ?? NUM[last] ?? out[at - 1].r, last === '七' ? 2 : 1);
+      set(at, '二五七九'.includes(last) ? 'フン' : 'プン', 0); if (after[0] === '間') set(at + 1, 'カン', 0);
+    }
   }
 
   // ---- 64bit ハッシュ (学習側と同じ) ----
@@ -39,8 +80,7 @@ const Yomi = (() => {
   const mix = h => { h ^= h >> 29n; h = W64(h * 0xBF58476D1CE4E5B9n); return h ^ (h >> 32n); };
 
   const unpack = (b, n, k) => { const o = new Uint32Array(n), m = (1 << k) - 1; for (let i = 0; i < n; i++) { const p = i * k, q = p >> 3; o[i] = ((b[q] | b[q + 1] << 8 | b[q + 2] << 16 | b[q + 3] << 24) >>> (p & 7)) & m; } return o; };
-  const f16 = b => { const v = new DataView(b.buffer, b.byteOffset, b.length), o = new Float32Array(b.length / 2); for (let i = 0; i < o.length; i++) { const x = v.getUint16(i * 2, true), e = x >> 10 & 31, f = x & 1023; o[i] = (x >> 15 ? -1 : 1) * (e ? 2 ** (e - 15) * (1 + f / 1024) : 2 ** -14 * f / 1024); } return o; };
-  const rn = (x, d) => { const o = new Float32Array(x.length); for (let i = 0; i < x.length; i += d) { let s = 0; for (let j = 0; j < d; j++) s += x[i + j] ** 2; s = 1 / Math.sqrt(s / d + 1.2e-7); for (let j = 0; j < d; j++) o[i + j] = x[i + j] * s; } return o; };
+  const half = b => f16(new DataView(b.buffer, b.byteOffset), 0, b.length / 2);
 
   class Yomi {
     static load(bytes) { return new Yomi(new Uint8Array(bytes)); }
@@ -55,13 +95,13 @@ const Yomi = (() => {
       cps.forEach((c, i) => { const f = S.nc[i], n = f & 15, r = []; for (let k = 0; k < n; k++, j++) r.push(rs[S.ri[j] | S.rh[j] << 8]); this.chars.set(c, { id: f & 16 ? v++ : 0, r, p }); p += n - 1; });
       const W = (n, ax, bits = 2) => {
         const sp = h[n][0], row = sp.slice(1).reduce((a, b) => a * b, 1), q = unpack(S[n], sp[0] * row, bits), c = 2 ** (bits - 1) - .5, o = new Float32Array(q.length);
-        const sc = h[n].length > 1 ? Float32Array.from(unpack(S[n + 's'], sp[0], 4), z => 2 ** (h[n][1] + h[n][2] * z)) : f16(cut(n + 's'));
+        const sc = h[n].length > 1 ? Float32Array.from(unpack(S[n + 's'], sp[0], 4), z => 2 ** (h[n][1] + h[n][2] * z)) : half(cut(n + 's'));
         for (let i = 0; i < q.length; i++) o[i] = (q[i] - c) * sc[ax ? Math.floor(i / row) : i % row];
         return o; };
       this.de = h.emb[0][1]; this.d = h.up[0][1]; this.do = h.out[0][1]; this.dx = h['w1.0'][0][1];
       this.emb = W('emb', 1); this.up = W('up', 0); this.pe = W('pe', 1); this.out = W('out', 0); if (h.acc) this.acc = W('acc', 0);
       this.w = [0, 1].map(b => [W('dw.' + b, 1, 4), W('w1.' + b, 0), W('w2.' + b, 0)]);
-      [this.g, this.b] = ['g', 'b'].map(n => h[n].length > 1 ? Float32Array.from(new Int8Array(S[n].buffer, 0, S[n].n), z => z * h[n][1]) : f16(cut(n)));
+      [this.g, this.b] = ['g', 'b'].map(n => h[n].length > 1 ? Float32Array.from(new Int8Array(S[n].buffer, 0, S[n].n), z => z * h[n][1]) : half(cut(n)));
       const { d, de, dx } = this, Mul = multiplier(); this.up = Mul(this.up, de, d); this.w = this.w.map(([k, a, b]) => [k, Mul(a, d, dx), Mul(b, dx, d)]);
       this.bias = Float32Array.from(unpack(S.bias, h.pe[0][0], 6), z => z / 4 - 10);
       if (h.mem) this.mem = unpack(S.mem, h.mem[3], h.mem[4] + 4);
@@ -94,7 +134,7 @@ const Yomi = (() => {
     }
     /** -> [{c: 文字, r: 読み, from: 'only'|'net'|'mem'|'kana', alt: 候補}] */
     read(text) {
-      const t = [...norm(text).replace(PUN, '、')], out = [], amb = [];
+      const t = [], arabic = new Set(), out = [], amb = []; for (const c of norm(text).replace(PUN, '、')) if (c === '\ue001') arabic.add(t.length); else t.push(c);
       t.forEach((c, i) => {
         const e = this.chars.get(c), u = c.toUpperCase().charCodeAt(0) - 65;
         if (u >= 0 && u < 26) out.push({ c, r: LET[u], from: 'kana' });
@@ -109,11 +149,11 @@ const Yomi = (() => {
         out[i].r = e.r[a]; out[i].from = 'net';
         if (this.mem && l[a] - l[b] <= this.h.th) { const v = this.recall(x, i + 1); if (v >= 0 && v < e.r.length && v !== a) { out[i].was = e.r[a]; out[i].r = e.r[v]; out[i].from = 'mem'; } }
       }
-      out.forEach((e, i) => { if (e.c === '十' && e.r === 'ト' && out[i + 1]?.c === '日') e.r = 'トオ'; });   // 表の読みは「と＋か」で、伸ばす音がない
       if (ac) {   // アクセント: 句の始まりか(2択)、この字の読みの何文字目の後で下がるか(0=下がらない)
         const top = (o, a, b) => { let m = a; for (let k = a + 1; k < b; k++) if (ac[o + k] + this.h.ab[k] > ac[o + m] + this.h.ab[m]) m = k; return m - a; };
         out.forEach((e, i) => { const o = (i + 1) * 9; e.head = top(o, 0, 2); e.fall = top(o, 2, 9); });
       }
+      calendar(out, arabic);
       return out;
     }
     /** read() の結果 -> 句ごとの [{kana, fall: 下がる位置(仮名の文字数、-1=なし), pause: 前に読点}] */
