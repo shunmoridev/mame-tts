@@ -29,6 +29,8 @@ G2P、音響モデル、ボコーダー、推論ランタイムを含めて約63
 | Runtime | 推論・波形合成 | — | 約72 KB |
 | **Total** | | | **約634 KB** |
 
+モデルの重みは[Hugging Face](https://huggingface.co/shunmoridev/mame-tts)にも置いてあります。
+
 ## Concept
 
 [chibi-tts](https://github.com/simulacra-inc/chibi-tts) を使ったことをきっかけに、TTSエンジンをどこまで小型化できるか興味を持ち、開発を始めました。
