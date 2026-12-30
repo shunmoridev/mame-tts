@@ -27,7 +27,7 @@ G2P、音響モデル、ボコーダー、推論ランタイムを含めて約63
 
 | Component | Description | Parameters | Size |
 |---|---|---:|---:|
-| mame-yomi | 日本語G2P・アクセント推定 | 0.63M + 例外辞書 | 252,762 B |
+| [mame-yomi](docs/mame-yomi.md) | 日本語G2P・アクセント推定 | 0.63M + 例外辞書 | 252,922 B |
 | chibi-tts-looped-cnn | 音響モデル | 0.38M | 201,735 B |
 | english | 英語G2P・カタカナ読み推定 | 0.31M + 例外辞書 | 107,459 B |
 | Runtime | 推論・波形合成 | — | 約72 KB |

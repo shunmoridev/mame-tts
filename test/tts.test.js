@@ -171,6 +171,28 @@ test('十日、異体字、JavaScript の内部の名前と同じ単語を正し
   assert.ok(!speaker.plan('𠮷 OK')[0].en);
 });
 
+test('異体字の対応はモデルごとに読み、未知のセクションは読み飛ばす', () => {
+  const raw = file('mame-yomi.bin'), tables = new Map();
+  for (let i = 0; i < raw.length;) {
+    const n = raw[i], end = i + 5 + n + raw.readUInt32LE(i + n + 1);
+    tables.set(raw.toString('ascii', i + 1, i + 1 + n), raw.subarray(i, end));
+    i = end;
+  }
+  const pairs = fs.readFileSync(new URL('../training/mame-yomi/variants.tsv', import.meta.url), 'utf8').trim().split(/\r?\n/).map(s => s.split('\t'));
+  assert.deepEqual([...Yomi.load(raw).variants], pairs.sort(([a], [b]) => a.codePointAt(0) - b.codePointAt(0)));
+  const section = Buffer.from(tables.get('var'));
+  tables.delete('var');
+  const old = Buffer.concat([...tables.values()]);
+  assert.equal(Yomi.mark(Yomi.load(old).read('渡辺さん')), 'ワタナベサン');
+  const extra = Buffer.from([1, 120, 2, 0, 0, 0, 1, 2]);
+  const i = 8 + pairs.findIndex(([c]) => c === '𠮟') * 8;
+  section.writeUInt32LE('吉'.codePointAt(0), i + 4);
+  const other = Yomi.load(Buffer.concat([old, extra, section]));
+  assert.equal(other.normalizeKanji('𠮟'), '吉');
+  assert.equal(Yomi.load(raw).normalizeKanji('𠮟'), '叱');
+  assert.throws(() => Yomi.load(Buffer.concat([old, section.subarray(0, -1)])));
+});
+
 test('異体字・旧字体を文脈に応じて読み、すでに読める人名の表記を保つ', async () => {
   const speaker = await load();
   for (const [text, base, want] of [
