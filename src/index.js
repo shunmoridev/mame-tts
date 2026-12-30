@@ -85,7 +85,7 @@ export async function load(model, options) {
 
 // 文末の記号の決め方は chibi-runtime の layer1() に合わせる。
 function finalMark(sentence) {
-  const tail = sentence.normalize('NFKC').trim().match(/[^\p{Alphabetic}\p{N}_]*$/u)[0];
+  const tail = Yomi.normalizeKanji(sentence).trim().match(/[^\p{Alphabetic}\p{N}_]*$/u)[0];
   return tail.includes('?') ? '?' : tail.includes('!') ? '!' : tail.trim() ? '_' : '';
 }
 

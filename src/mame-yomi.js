@@ -20,7 +20,10 @@ const Yomi = (() => {
     let o = ''; for (let k = ps.length - 1; k >= 0; k--) if (ps[k]) o += (k && ps[k] === 1000 ? '一千' : four(ps[k])) + ['', '万', '億', '兆'][k];
     return o;
   }
-  const VARIANT = { '𠮷': '吉', '髙': '高', '﨑': '崎' };
+  const VARIANT = {
+    '𠮷': '吉', '髙': '高', '﨑': '崎', '𠮟': '叱', '剝': '剥', '頰': '頬', '邊': '辺', '齊': '斉',
+    '醬': '醤', '禱': '祷', '噓': '嘘', '體': '体', '醫': '医', '驛': '駅', '黃': '黄', '齒': '歯', '龜': '亀', '寫': '写', '發': '発',
+  };
   // 数字の前の - と − のうち、負の数と分かるものだけ。範囲 (10-20) や、日付や番号のように続くものは除く。
   // 英単語は先に片仮名になるので (COVID-19)、片仮名と漢字の後も負の数とみなさない
   const NEGATIVE = /(^|[\s(「『【〈《、。,:=〜~ぁ-ゖ])[-−](?=[0-9])(?![0-9]+-[0-9])/gu;
@@ -30,13 +33,13 @@ const Yomi = (() => {
     .replace(/(?<=[0-9]) *= *([-−]?)(?=[0-9])/g, (_, minus) => 'イコール' + (minus && 'マイナス')).replace(/(?<=[0-9]) *([+×÷]) *(?=[0-9])/g, (_, c) => SIGN[c]).replace(/(?<=[0-9]) *[-−] *(?=[0-9.]+イコール)/g, 'マイナス');
   /** 算用数字に続く「分」には、漢数字の「十分」と区別する印 \ue001 を付ける */
   function norm(t) {
-    t = formula(t.normalize('NFKC').replace(/[\ue000\ue001]/g, ' ').replace(/[𠮷髙﨑]/gu, c => VARIANT[c]));
+    t = formula(Yomi.normalizeKanji(t).replace(/[\ue000\ue001]/g, ' '));
     t = t.replace(NEGATIVE, '$1マイナス').replace(/(?:マイナス)?[0-9][0-9.,]* *° *F(?![A-Za-z])/g, '華氏$&').replace(/° *[CF](?![A-Za-z])|(?<=[0-9] *)°/g, '度').replace(/(?<=\d) +(?=\D)|(?<=\D) +(?=\d)/g, '');
     t = t.replace(/(?<![0-9])0[0-9]*(?:-[0-9]+)+/g, m => each(m.replace(/-/g, '')));
     t = t.replace(/(?<=[0-9])\.(?=[0-9])/g, '\ue000');   // 小数点
     t = t.replace(/[0-9]{1,3}(?:,[0-9]{3})+(?![0-9])|[0-9]+/g, (m, i) => {
       const s = m.replace(/,/g, ''); return (t[i - 1] === '\ue000' ? each(s) : num(s)) + (t[i + m.length] === '分' ? '\ue001' : ''); });
-    return t.replace(/\ue000/g, '点').replace(/[ \u3000]/g, '').replace(/([一-鿿])々+/g, m => m[0].repeat(m.length));
+    return t.replace(/\ue000/g, '点').replace(/[ \u3000]/g, '').replace(/(\p{Unified_Ideograph})(々+)/gu, (_, c, marks) => c.repeat(1 + marks.length));
   }
 
   // ---- 日付と時間の読み。モデルがよく間違えるので、表で決める ----
@@ -88,6 +91,10 @@ const Yomi = (() => {
   const half = b => f16(new DataView(b.buffer, b.byteOffset), 0, b.length / 2);
 
   class Yomi {
+    // セレクタが残ると「々」が直前の漢字を失い、句読点や文末の休止にも誤認される。
+    static normalizeKanji(text) {
+      return text.normalize('NFKC').replace(/(\p{Unified_Ideograph})[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]*/gu, (_, c) => VARIANT[c] ?? c);
+    }
     static load(bytes) { return new Yomi(new Uint8Array(bytes)); }
     constructor(raw) {
       const S = {}, dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength), td = new TextDecoder();

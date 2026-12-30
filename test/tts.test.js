@@ -171,6 +171,46 @@ test('十日、異体字、JavaScript の内部の名前と同じ単語を正し
   assert.ok(!speaker.plan('𠮷 OK')[0].en);
 });
 
+test('異体字・旧字体を文脈に応じて読み、すでに読める人名の表記を保つ', async () => {
+  const speaker = await load();
+  for (const [text, base, want] of [
+    ['𠮟る', '叱る', 'シカル'], ['𠮟責', '叱責', 'シッセキ'], ['剝がす', '剥がす', 'ハガス'], ['剝離', '剥離', 'ハクリ'],
+    ['頰を染める', '頬を染める', 'ホオヲソメル'], ['渡邊', '渡辺', 'ワタナベ'], ['齊藤', '斉藤', 'サイトウ'],
+    ['醬油', '醤油', 'ショウユ'], ['祈禱', '祈祷', 'キトウ'], ['噓', '嘘', 'ウソ'], ['體育', '体育', 'タイイク'],
+    ['醫療', '医療', 'イリョウ'], ['驛前', '駅前', 'エキマエ'], ['黃色', '黄色', 'キイロ'], ['齒科', '歯科', 'シカ'],
+    ['龜田', '亀田', 'カメダ'], ['寫真', '写真', 'シャシン'], ['發表', '発表', 'ハッピョウ'],
+  ]) {
+    assert.equal(speaker.kana(text), speaker.kana(base), text);
+    assert.equal(speaker.kana(text).replace(/['/]/g, ''), want, text);
+  }
+  const y = Yomi.load(file('mame-yomi.bin'));
+  for (const [text, want] of [['渡邉', 'ワタナベ'], ['齋藤', 'サイトウ']]) {
+    assert.equal(speaker.kana(text), want);
+    assert.equal(y.read(text).map(e => e.c).join(''), text);
+  }
+});
+
+test('漢字の異体字セレクタで句を切らず、原文と本来の休止を保つ', async () => {
+  const speaker = await load(), reader = await loadReader();
+  for (const [text, base] of [
+    ['渡辺\u{E0101}さん', '渡辺さん'], ['葛\u{E0100}飾区', '葛飾区'], ['葛\uFE00飾区', '葛飾区'],
+    ['渡邊\u{E01EF}さん、齊藤さん。', '渡辺さん、斉藤さん。'], ['時\uFE0F々', '時々'],
+    ['𠮷\u{E0100}野家', '吉野家'], ['渡辺\uFE00', '渡辺'], ['渡辺\u{E0100}！', '渡辺！'],
+  ]) {
+    assert.equal(speaker.kana(text), speaker.kana(base), text);
+    assert.deepEqual(speaker.plan(text), [{ ...speaker.plan(base)[0], text }], text);
+    assert.deepEqual(reader.read_layer1(text), reader.read_layer1(base), text);
+  }
+  const text = '渡邊\u{E0101}さん。';
+  assert.deepEqual(speaker.speak(text).phonemes, [{ ...speaker.speak('渡辺さん。').phonemes[0], sentence: text }]);
+});
+
+test('々は補助漢字面も含め、直前の漢字を記号の数だけ繰り返す', () => {
+  const y = Yomi.load(file('mame-yomi.bin'));
+  for (const [text, want] of [['𩸽々', '𩸽𩸽'], ['𩸽\u{E0100}々々魚', '𩸽𩸽𩸽魚'], ['㐂々', '㐂㐂'], ['時々', '時時'], ['々あ々', '々あ々']])
+    assert.deepEqual(y.read(text).map(e => e.c), [...want], text);
+});
+
 test('長い1文は、読点で分けた先頭の分だけを読んで話し始める', async () => {
   const Y = await Yomi.load(file('mame-yomi.bin')), E = await English.load(file('english.bin')), text = '羊と遊んで暮して来た村の牧人は、邪悪に対しては人一倍に敏感であった、'.repeat(40) + '。';
   let read = 0; const counted = Object.create(Y, { constructor: { value: Yomi }, read: { value: t => { read += t.length; return Y.read(t); } } });
