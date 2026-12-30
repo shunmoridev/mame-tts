@@ -2,9 +2,9 @@
 
 日本語・英語に対応した軽量TTSエンジンです。
 
-G2P、音響モデル、ボコーダー、推論ランタイムを含めて約634 KBで、外部ライブラリに依存せず、ブラウザおよびNode.js上で動作します。
+G2P、音響モデル、ボコーダー、推論ランタイムを含めて約637 KBで、外部ライブラリに依存せず、ブラウザおよびNode.js上で動作します。
 
-*A lightweight Japanese and English text-to-speech engine (~634 KB) that generates 24 kHz audio from text without runtime dependencies. The acoustic model is an unofficial derivative of chibi-tts (Apache-2.0) and is not affiliated with the authors of chibi-tts. See [NOTICE](NOTICE) and [docs/DATA.md](docs/DATA.md) for attribution and training data sources.*
+*A lightweight Japanese and English text-to-speech engine (~637 KB) that generates 24 kHz audio from text without runtime dependencies. The acoustic model is an unofficial derivative of chibi-tts (Apache-2.0) and is not affiliated with the authors of chibi-tts. See [NOTICE](NOTICE) and [docs/DATA.md](docs/DATA.md) for attribution and training data sources.*
 
 > mame-ttsは、Kizuna Intelligenceさんの「MameTTS」とは別のプロジェクトです。
 >
@@ -14,7 +14,7 @@ G2P、音響モデル、ボコーダー、推論ランタイムを含めて約63
 
 ## Features
 
-- モデル・推論ランタイムを含めて約634 KB
+- モデル・推論ランタイムを含めて約637 KB
 - 低遅延ストリーミング音声合成（TTFA：約80 ms）
 - 日本語・英語対応
 - 4種類の音声（yamato / mio / heart / michael）
@@ -27,11 +27,11 @@ G2P、音響モデル、ボコーダー、推論ランタイムを含めて約63
 
 | Component | Description | Parameters | Size |
 |---|---|---:|---:|
-| [mame-yomi](docs/mame-yomi.md) | 日本語G2P・アクセント推定 | 0.63M + 例外辞書 | 252,922 B |
+| [mame-yomi](docs/mame-yomi.md) | 日本語G2P・アクセント推定 | 0.63M + 例外辞書 | 253,365 B |
 | chibi-tts-looped-cnn | 音響モデル | 0.38M | 201,735 B |
 | english | 英語G2P・カタカナ読み推定 | 0.31M + 例外辞書 | 107,459 B |
-| Runtime | 推論・波形合成 | — | 約72 KB |
-| **Total** | | | **約634 KB** |
+| Runtime | 推論・波形合成 | — | 約74 KB |
+| **Total** | | | **約637 KB** |
 
 モデルの重みは[Hugging Face](https://huggingface.co/shunmoridev/mame-tts)にも置いてあります。
 
