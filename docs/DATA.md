@@ -30,6 +30,8 @@
 
 これとは別に、日付、時刻、電話番号などの読みと、「新入社員」「飲み会」「歩道橋」の3語の読みは、規則として `src/mame-yomi.js` に書いています。
 
+[#16](https://github.com/shunmoridev/mame-tts/issues/16) で読みの前処理に加えた異体字・旧字体16字は、[Mozc の字体対応](https://github.com/google/mozc/blob/83e3c2bc7dd937cdfaeefc12dffce68a1e4a58bb/src/data/single_kanji/variant_rule.txt)（[利用条件](https://github.com/google/mozc/blob/83e3c2bc7dd937cdfaeefc12dffce68a1e4a58bb/LICENSE)）と [Unihan 18.0](https://www.unicode.org/reports/tr38/tr38-41.html#kJapaneseNewVariant)（[利用条件](https://www.unicode.org/license.txt)）を照合し、既存モデルで別の字体の読みを確認して選びました。読みの推定時だけ表記をそろえ、原文は保ちます。
+
 ## chibi-tts-looped-cnn（声）
 
 録音は使っていません。chibi-tts-small 0.1.0 に、Kokoro-82M（Apache-2.0）の英語音声14,000文（約11.7時間、声は af_heart と am_michael）を覚えさせ、その出力をまねさせました。英語の文の発音には [CMUdict](https://github.com/cmusphinx/cmudict)（BSD 系）を使っています。

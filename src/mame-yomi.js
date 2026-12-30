@@ -20,7 +20,6 @@ const Yomi = (() => {
     let o = ''; for (let k = ps.length - 1; k >= 0; k--) if (ps[k]) o += (k && ps[k] === 1000 ? '一千' : four(ps[k])) + ['', '万', '億', '兆'][k];
     return o;
   }
-  const VARIANT = { '𠮷': '吉', '髙': '高', '﨑': '崎' };
   // 数字の前の - と − のうち、負の数と分かるものだけ。範囲 (10-20) や、日付や番号のように続くものは除く。
   // 英単語は先に片仮名になるので (COVID-19)、片仮名と漢字の後も負の数とみなさない
   const NEGATIVE = /(^|[\s(「『【〈《、。,:=〜~ぁ-ゖ])[-−](?=[0-9])(?![0-9]+-[0-9])/gu;
@@ -30,13 +29,13 @@ const Yomi = (() => {
     .replace(/(?<=[0-9]) *= *([-−]?)(?=[0-9])/g, (_, minus) => 'イコール' + (minus && 'マイナス')).replace(/(?<=[0-9]) *([+×÷]) *(?=[0-9])/g, (_, c) => SIGN[c]).replace(/(?<=[0-9]) *[-−] *(?=[0-9.]+イコール)/g, 'マイナス');
   /** 算用数字に続く「分」には、漢数字の「十分」と区別する印 \ue001 を付ける */
   function norm(t) {
-    t = formula(t.normalize('NFKC').replace(/[\ue000\ue001]/g, ' ').replace(/[𠮷髙﨑]/gu, c => VARIANT[c]));
+    t = formula(t.replace(/[\ue000\ue001]/g, ' '));
     t = t.replace(NEGATIVE, '$1マイナス').replace(/(?:マイナス)?[0-9][0-9.,]* *° *F(?![A-Za-z])/g, '華氏$&').replace(/° *[CF](?![A-Za-z])|(?<=[0-9] *)°/g, '度').replace(/(?<=\d) +(?=\D)|(?<=\D) +(?=\d)/g, '');
     t = t.replace(/(?<![0-9])0[0-9]*(?:-[0-9]+)+/g, m => each(m.replace(/-/g, '')));
     t = t.replace(/(?<=[0-9])\.(?=[0-9])/g, '\ue000');   // 小数点
     t = t.replace(/[0-9]{1,3}(?:,[0-9]{3})+(?![0-9])|[0-9]+/g, (m, i) => {
       const s = m.replace(/,/g, ''); return (t[i - 1] === '\ue000' ? each(s) : num(s)) + (t[i + m.length] === '分' ? '\ue001' : ''); });
-    return t.replace(/\ue000/g, '点').replace(/[ \u3000]/g, '').replace(/([一-鿿])々+/g, m => m[0].repeat(m.length));
+    return t.replace(/\ue000/g, '点').replace(/[ \u3000]/g, '').replace(/(\p{Unified_Ideograph})(々+)/gu, (_, c, marks) => c.repeat(1 + marks.length));
   }
 
   // ---- 日付と時間の読み。モデルがよく間違えるので、表で決める ----
@@ -88,11 +87,26 @@ const Yomi = (() => {
   const half = b => f16(new DataView(b.buffer, b.byteOffset), 0, b.length / 2);
 
   class Yomi {
+    // セレクタが残ると「々」が直前の漢字を失い、句読点や文末の休止にも誤認される。
+    normalizeKanji(text) {
+      return text.normalize('NFKC').replace(/(\p{Unified_Ideograph})[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]*/gu, (_, c) => this.variants.get(c) ?? c);
+    }
     static load(bytes) { return new Yomi(new Uint8Array(bytes)); }
     constructor(raw) {
-      const S = {}, dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength), td = new TextDecoder();
-      for (let i = 0; i < raw.length;) { const n = raw[i], k = td.decode(raw.subarray(i + 1, i + 1 + n)), L = dv.getUint32(i + 1 + n, true); const b = new Uint8Array(L + 4); b.set(raw.subarray(i + 5 + n, i + 5 + n + L)); S[k] = b; b.n = L; i += 5 + n + L; }
+      const S = Object.create(null), dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength), td = new TextDecoder();
+      for (let i = 0; i < raw.length;) {
+        const n = raw[i], k = td.decode(raw.subarray(i + 1, i + 1 + n)), L = dv.getUint32(i + 1 + n, true); i += 5 + n;
+        if (!n || S[k] || L > raw.length - i) throw new Error('mame-yomi のセクションが不正です');
+        const b = new Uint8Array(L + 4); b.set(raw.subarray(i, i + L)); S[k] = b; b.n = L; i += L;
+      }
       const cut = k => S[k].subarray(0, S[k].n), h = this.h = JSON.parse(td.decode(cut('hdr')));
+      this.variants = new Map();
+      if (S.var) {
+        const v = new DataView(S.var.buffer, 0, S.var.n);
+        if (v.byteLength % 8) throw new Error('異体字表の長さが不正です');
+        for (let i = 0; i < v.byteLength; i += 8)
+          this.variants.set(String.fromCodePoint(v.getUint32(i, true)), String.fromCodePoint(v.getUint32(i + 4, true)));
+      }
       const cps = []; let x = 0, sh = 0, acc = 0;
       for (const b of cut('cp')) { x |= (b & 127) << sh; sh += 7; if (b < 128) { acc += x; cps.push(String.fromCodePoint(acc)); x = sh = 0; } }
       const rs = ['']; for (const b of cut('rs')) b ? rs[rs.length - 1] += KANA[b] : rs.push('');
@@ -139,7 +153,7 @@ const Yomi = (() => {
     }
     /** -> [{c: 文字, r: 読み, from: 'only'|'net'|'mem'|'kana', alt: 候補}] */
     read(text) {
-      const t = [], arabic = new Set(), out = [], amb = []; for (const c of norm(text).replace(PUN, '、')) if (c === '\ue001') arabic.add(t.length); else t.push(c);
+      const t = [], arabic = new Set(), out = [], amb = []; for (const c of norm(this.normalizeKanji(text)).replace(PUN, '、')) if (c === '\ue001') arabic.add(t.length); else t.push(c);
       t.forEach((c, i) => {
         const e = this.chars.get(c), u = c.toUpperCase().charCodeAt(0) - 65;
         if (u >= 0 && u < 26) out.push({ c, r: LET[u], from: 'kana' });

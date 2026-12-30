@@ -6,12 +6,12 @@ import collections
 import json
 import math
 import os
-import struct
 import sys
 import time
 
 import numpy as np
 import torch
+from pack import pack
 
 # train は読み込むと作業フォルダを変えるので、先に絶対パスにする
 SRC, TAB, DST = map(os.path.abspath, (sys.argv[1], sys.argv[3], sys.argv[4]))
@@ -235,8 +235,7 @@ def main():
     out["mem"] = bits(table, 16)
     head["th"], head["loops"] = THETA, c["loops"]
 
-    sections = [("hdr", json.dumps(head, separators=(",", ":")).encode()), *out.items()]
-    raw = b"".join(struct.pack("<B", len(k)) + k.encode() + struct.pack("<I", len(v)) + v for k, v in sections)
+    raw = pack({"hdr": json.dumps(head, separators=(",", ":")).encode(), **out})
     with open(DST, "wb") as f:
         f.write(raw)
     print(DST, len(raw), "bytes")
