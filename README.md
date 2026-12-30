@@ -391,3 +391,14 @@ Irodori-TTSのモデルカードに記載されている倫理上の利用方針
 各プロジェクトの開発者に感謝します。
 
 詳細なクレジットおよび出典は[NOTICE](NOTICE)と[docs/DATA.md](docs/DATA.md)に記載しています。
+
+### Related Projects
+
+mame-ttsの公開後、さまざまな環境への移植や、音声合成のさらなる小型化に取り組むプロジェクトから、多くの刺激を受けています。
+
+- [mame-tts-esp32](https://github.com/kyoro/mame-tts-esp32) — kyoro
+- [chimame-tts](https://github.com/global-llumination/chimame-tts) — global-llumination
+- [kome-tts](https://github.com/satoru-net/kome-tts) — satoru-net
+- [awa-tts](https://github.com/sizumita/awa-tts) — sizumita
+
+各プロジェクトの開発者の皆さんに感謝します。
