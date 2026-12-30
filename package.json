@@ -2,7 +2,7 @@
   "name": "mame-tts",
   "version": "0.1.0",
   "private": true,
-  "description": "漢字かな交じり文から声まで約634KBの日本語・英語TTS",
+  "description": "漢字かな交じり文から声まで約637KBの日本語・英語TTS",
   "keywords": ["text-to-speech", "tts", "japanese", "english", "g2p", "browser"],
   "homepage": "https://shunmoridev.github.io/mame-tts/demo/",
   "repository": { "type": "git", "url": "git+https://github.com/shunmoridev/mame-tts.git" },

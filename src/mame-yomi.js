@@ -7,7 +7,7 @@ const Yomi = (() => {
   KANA.push('ー');
   const TPL = [[0,1],[1,0],[1,1],[0,2],[2,0],[1,2],[2,1],[0,3],[3,0],[2,2],[1,3],[3,1]];
   const LET = 'エー ビー シー ディー イー エフ ジー エイチ アイ ジェー ケー エル エム エヌ オー ピー キュー アール エス ティー ユー ブイ ダブリュー エックス ワイ ゼット'.split(' ');
-  const PUN = /[^\p{L}\p{N}_ー々%\ue001]+/gu, isKanji = c => c >= '一' && c <= '鿿';
+  const PUN = /[^\p{L}\p{N}_ー々%\ue001]+/gu, isKanji = c => /\p{Unified_Ideograph}/u.test(c);
 
   // ---- 前処理: 数字を漢数字へ、々を直前の漢字へ ----
   const D = '〇一二三四五六七八九', DZ = '零一二三四五六七八九', B = BigInt;
@@ -79,6 +79,42 @@ const Yomi = (() => {
     }
   }
 
+  function wordTable(bytes) {
+    const words = new Map(), decoder = new TextDecoder('utf-8', { fatal: true });
+    for (let i = 0; i < bytes.length;) {
+      const n = bytes[i++], m = bytes[i++], fall = bytes[i++];
+      if (!n || !m || m === 255 || i + n + m > bytes.length || (fall !== 255 && fall > m)) throw new Error('語の読みの表が不正です');
+      const c = decoder.decode(bytes.subarray(i, i + n)), key = c.codePointAt(0); i += n;
+      let r = '';
+      for (let j = 0; j < m; j++) {
+        const kana = KANA[bytes[i++]];
+        if (!kana) throw new Error('語の読みが不正です');
+        r += kana;
+      }
+      if (!words.has(key)) words.set(key, []);
+      words.get(key).push({ c, r, fall });
+    }
+    return words;
+  }
+
+  // 熟字訓は漢字ごとに読みを割り当てられないため、語全体を1つの参照元にする。
+  function mergeWords(out, matches) {
+    const merged = []; let pos = 0;
+    for (const [start, word] of matches) {
+      while (pos < start) merged.push(out[pos++]);
+      const { c, r } = word;
+      let fall = word.fall;
+      if (fall === 255) {
+        fall = 0;
+        for (let j = 0; j < r.length; j++) if (out[start + j].fall) { fall = j + 1; break; }
+      }
+      merged.push({ c, r, from: 'word', head: out[start].head, fall });
+      pos += r.length;
+    }
+    while (pos < out.length) merged.push(out[pos++]);
+    return merged;
+  }
+
   // ---- 64bit ハッシュ (学習側と同じ) ----
   const W64 = x => BigInt.asUintN(64, x), M = 0x9E3779B97F4A7C15n;
   const mix = h => { h ^= h >> 29n; h = W64(h * 0xBF58476D1CE4E5B9n); return h ^ (h >> 32n); };
@@ -100,6 +136,7 @@ const Yomi = (() => {
         const b = new Uint8Array(L + 4); b.set(raw.subarray(i, i + L)); S[k] = b; b.n = L; i += L;
       }
       const cut = k => S[k].subarray(0, S[k].n), h = this.h = JSON.parse(td.decode(cut('hdr')));
+      this.words = S.word ? wordTable(cut('word')) : new Map();
       this.variants = new Map();
       if (S.var) {
         const v = new DataView(S.var.buffer, 0, S.var.n);
@@ -151,9 +188,18 @@ const Yomi = (() => {
       }
       return -1;
     }
-    /** -> [{c: 文字, r: 読み, from: 'only'|'net'|'mem'|'kana', alt: 候補}] */
+    /** -> [{c: 正規化後の文字または語, r: 読み, from: 'only'|'net'|'mem'|'kana'|'word', alt: 候補}] */
     read(text) {
-      const t = [], arabic = new Set(), out = [], amb = []; for (const c of norm(this.normalizeKanji(text)).replace(PUN, '、')) if (c === '\ue001') arabic.add(t.length); else t.push(c);
+      const s = norm(this.normalizeKanji(text)).replace(PUN, '、'), t = [], arabic = new Set(), out = [], amb = [], matches = [];
+      for (let i = 0; i < s.length;) {
+        const cp = s.codePointAt(i), word = this.words.get(cp)?.find(w => s.startsWith(w.c, i));
+        if (word) {
+          matches.push([t.length, word]); t.push(...word.r); i += word.c.length;
+        } else {
+          const c = String.fromCodePoint(cp); i += c.length;
+          if (c === '\ue001') arabic.add(t.length); else t.push(c);
+        }
+      }
       t.forEach((c, i) => {
         const e = this.chars.get(c), u = c.toUpperCase().charCodeAt(0) - 65;
         if (u >= 0 && u < 26) out.push({ c, r: LET[u], from: 'kana' });
@@ -173,7 +219,7 @@ const Yomi = (() => {
         out.forEach((e, i) => { const o = (i + 1) * 9; e.head = top(o, 0, 2); e.fall = top(o, 2, 9); });
       }
       calendar(out, arabic);
-      return out;
+      return matches.length ? mergeWords(out, matches) : out;
     }
     /** read() の結果 -> 句ごとの [{kana, fall: 下がる位置(仮名の文字数、-1=なし), pause: 前に読点}] */
     static phrases(out) {

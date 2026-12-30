@@ -11,7 +11,7 @@ import time
 
 import numpy as np
 import torch
-from pack import pack
+from pack import KANA, pack, varint
 
 # train は読み込むと作業フォルダを変えるので、先に絶対パスにする
 SRC, TAB, DST = map(os.path.abspath, (sys.argv[1], sys.argv[3], sys.argv[4]))
@@ -161,18 +161,7 @@ def log_scale(s, b=4):
     return np.clip(np.round((v - lo) / step), 0, (1 << b) - 1).astype(int), float(lo), float(step)
 
 
-def varint(numbers):
-    out = bytearray()
-    for x in map(int, numbers):
-        while x >= 128:
-            out.append(x & 127 | 128)
-            x >>= 7
-        out.append(x)
-    return bytes(out)
-
-
 def main():
-    kana = [chr(c) for c in range(ord("ァ"), ord("ヺ") + 1)] + ["ー"]
     katakana = lambda c: chr(ord(c) + 0x60) if "ぁ" <= c <= "ゖ" else c
     is_kana = lambda c: "ァ" <= katakana(c) <= "ヺ" or c == "ー"
 
@@ -214,7 +203,7 @@ def main():
     index = np.array([number[r] for rs in readings for r in rs])
     out["cp"] = varint(np.diff([ord(ch) for ch in chars], prepend=0))
     out["nc"] = bytes(len(r) | (16 if ch in vocab else 0) for ch, r in zip(chars, readings))
-    out["rs"] = b"".join(bytes(kana.index(k) + 1 for k in r) + b"\0" for r in ranked)
+    out["rs"] = b"".join(bytes(KANA.index(k) + 1 for k in r) + b"\0" for r in ranked)
     out["ri"], out["rh"] = (index & 255).astype(np.uint8).tobytes(), (index >> 8).astype(np.uint8).tobytes()
     rows = [(amb[ch], k) for ch in chars if ch in cands for k in range(1, len(cands[ch]))]
     pe = [data["CP"][a, k] for a, k in rows]

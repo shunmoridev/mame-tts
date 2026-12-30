@@ -32,6 +32,8 @@
 
 [#16](https://github.com/shunmoridev/mame-tts/issues/16) で読みの前処理に加えた異体字・旧字体16字は、[Mozc の字体対応](https://github.com/google/mozc/blob/83e3c2bc7dd937cdfaeefc12dffce68a1e4a58bb/src/data/single_kanji/variant_rule.txt)（[利用条件](https://github.com/google/mozc/blob/83e3c2bc7dd937cdfaeefc12dffce68a1e4a58bb/LICENSE)）と [Unihan 18.0](https://www.unicode.org/reports/tr38/tr38-41.html#kJapaneseNewVariant)（[利用条件](https://www.unicode.org/license.txt)）を照合し、既存モデルで別の字体の読みを確認して選びました。読みの推定時だけ表記をそろえ、原文は保ちます。
 
+[#17](https://github.com/shunmoridev/mame-tts/issues/17) の [語の読み](../training/mame-yomi/lexicon.tsv) と [1字の固定読み](../training/mame-yomi/fixed.tsv) は、配布モデルで読みが欠けるか誤る表記を選び、[IPA辞書のこの版](https://github.com/taku910/mecab/tree/61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-ipadic)の `Noun.csv`、`Noun.name.csv`、`Noun.place.csv`、`Verb.csv` の読みと照合しました（[利用条件](../LICENSES/ipadic.txt)）。「檸檬」「水餃子」「𩸽」は手で補いました。JSUT で既知の誤りも含むため、同じ評価セットでの改善数は回帰確認用です。評価文や正解ラベルは表に取り込んでいません。
+
 ## chibi-tts-looped-cnn（声）
 
 録音は使っていません。chibi-tts-small 0.1.0 に、Kokoro-82M（Apache-2.0）の英語音声14,000文（約11.7時間、声は af_heart と am_michael）を覚えさせ、その出力をまねさせました。英語の文の発音には [CMUdict](https://github.com/cmusphinx/cmudict)（BSD 系）を使っています。

@@ -49,7 +49,7 @@ https://github.com/taku910/mecab/tree/master/mecab-ipadic
 Copyright 2000, 2001, 2002, 2003 Nara Institute of Science and Technology.
 All Rights Reserved. (LICENSES/ipadic.txt)
 
-models/mame-yomi.bin の、文字ごとの読み候補の一部を補うために使いました。
+models/mame-yomi.bin の、文字ごとの読み候補と語単位の読みの一部を補うために使いました。
 
 ----------------------------------------------------------------------
 Kokoro-82M
